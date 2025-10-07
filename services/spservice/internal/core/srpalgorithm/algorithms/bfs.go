@@ -32,7 +32,7 @@ func (b *BFSAlgo) ShortestPath(start, end string) ([]string, error) {
 
 		neighbors, err := b.Graph.GetNeighborsEntity(node)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get neighbors for %s: %w", node, err)
+			return nil, fmt.Errorf("[BFSAlgo] failed to get neighbors for %s: %w", node, err)
 		}
 
 		for _, neigh := range neighbors {

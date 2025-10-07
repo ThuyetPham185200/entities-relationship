@@ -14,11 +14,6 @@ func ShortestPath(a int) {
 	time.Sleep(1000 * time.Millisecond)
 }
 
-// ---------- Example function ----------
-func Add(a int, b int) int {
-	return a + b
-}
-
 // ---------- MAIN ----------
 func main() {
 	// Create worker pool with 3 workers and queue capacity 10
