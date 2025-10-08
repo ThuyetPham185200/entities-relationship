@@ -14,21 +14,14 @@ type ERGrap struct {
 	GrapName    string
 }
 
-type RedisConfig struct {
-	Host     string
-	Port     string
-	Password string
-	DBNumber int
-}
-
-func NewERGrap(redisconfig *RedisConfig, grapName string) *ERGrap {
+func NewERGrap(redisconfig *redisclient.RedisConfig, grapName string) *ERGrap {
 	return &ERGrap{
 		RedisClient: redisclient.InitSingleton(redisconfig.Host+":"+redisconfig.Port, redisconfig.Password, redisconfig.DBNumber),
 		GrapName:    grapName,
 	}
 }
 
-func NewSPStore(cfg *RedisConfig, grapName string) *SPStore {
+func NewSPStore(cfg *redisclient.RedisConfig, grapName string) *SPStore {
 
 	ergrap := NewERGrap(cfg, grapName)
 

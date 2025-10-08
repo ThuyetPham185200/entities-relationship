@@ -2,157 +2,108 @@ package ergserviceclient
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
-	"log"
+	"io/ioutil"
 	"net/http"
-	"time"
 )
 
-type ERGService struct {
+type ERGServiceClient struct {
 	BaseURL string
 	Client  *http.Client
 }
 
-func NewERGServiceClient(baseURL string) *ERGService {
-	return &ERGService{
+func NewERGServiceClient(baseURL string) *ERGServiceClient {
+	return &ERGServiceClient{
 		BaseURL: baseURL,
 		Client:  &http.Client{},
 	}
 }
 
-type createUserRequest struct {
-	Username string `json:"username"`
-	Email    string `json:"email"`
+type GetEntitiesRequest struct {
+	IDs []string `json:"ids"`
 }
 
-type createUserResponse struct {
-	UserID string `json:"user_id"`
+type GetEntitiesResponse struct {
+	Name             string `json:"name"`
+	EntityType       string `json:"entity_type"`
+	ShortDescription string `json:"short_description"`
+	RefLink          string `json:"ref_link"`
 }
 
-type getUserIDResponse struct {
-	UserID string `json:"user_id"`
+type GetRelationshipsRequest struct {
+	Pairs [][2]string `json:"ids"` // Example: [["E5001", "E5002"], ["E6003", "E6010"]]
 }
 
-// CreateUserProfile calls ERGService API to create user
-func (u *ERGService) CreateUserProfile(username, email string) (string, error) {
-	url := fmt.Sprintf("%s/users", u.BaseURL)
+type GetRelationshipsResponse struct {
+	EntitySrc        string `json:"entity_src"`
+	EntityDst        string `json:"entity_dst"`
+	RelationshipType string `json:"relationship_type"`
+	ShortDescription string `json:"short_description"`
+	RefLink          string `json:"ref_link"`
+}
 
-	reqBody, err := json.Marshal(&createUserRequest{
-		Username: username,
-		Email:    email,
-	})
+// GetEntitiesProfile queries ERGService for multiple entity profiles
+func (u *ERGServiceClient) GetEntitiesProfile(entityIDs []string) ([]GetEntitiesResponse, error) {
+	url := fmt.Sprintf("%s/api/v1/erg/entities/details", u.BaseURL)
+
+	reqPayload := GetEntitiesRequest{IDs: entityIDs}
+	body, err := json.Marshal(reqPayload)
 	if err != nil {
-		log.Printf("[ERGServiceClient] failed to marshal request body (username=%s, email=%s): %v", username, email, err)
-		return "", err
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
-	// set timeout = 3s (có thể config)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(reqBody))
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewBuffer(body))
 	if err != nil {
-		log.Printf("[ERGServiceClient] failed to create request: %v", err)
-		return "", err
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	log.Printf("[ERGServiceClient] sending CreateUserProfile request to %s with username=%s, email=%s", url, username, email)
 	resp, err := u.Client.Do(req)
 	if err != nil {
-		// check if timeout
-		if ctx.Err() == context.DeadlineExceeded {
-			log.Printf("[ERGServiceClient] request timeout to %s", url)
-		} else {
-			log.Printf("[ERGServiceClient] error calling ERGService: %v", err)
-		}
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusCreated {
-		return "", fmt.Errorf("failed to create user, status: %d", resp.StatusCode)
-	}
-
-	var res createUserResponse
-	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
-		log.Printf("[ERGServiceClient] failed to decode response: %v", err)
-		return "", err
-	}
-
-	log.Printf("[ERGServiceClient] successfully created user with ID=%s", res.UserID)
-	return res.UserID, nil
-}
-
-// CheckUserExists calls ERGService API to check if a username/email already exists
-func (u *ERGService) CheckUserExists(username, email string) (bool, bool, error) {
-	url := fmt.Sprintf("%s/users/exists?username=%s&email=%s", u.BaseURL, username, email)
-
-	resp, err := u.Client.Get(url)
-	if err != nil {
-		return false, false, err
+		return nil, fmt.Errorf("failed to send request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return false, false, fmt.Errorf("[ERGServiceClient] failed to check user exists, status: %d", resp.StatusCode)
+		b, _ := ioutil.ReadAll(resp.Body)
+		return nil, fmt.Errorf("ERGService returned %d: %s", resp.StatusCode, string(b))
 	}
 
-	var res struct {
-		ExistsUsername bool `json:"exists_username"`
-		ExistsEmail    bool `json:"exists_email"`
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
-		return false, false, err
-	}
-
-	return res.ExistsUsername, res.ExistsEmail, nil
-}
-
-func (u *ERGService) GetUserIdByName(username string) (string, error) {
-	url := fmt.Sprintf("%s/users/by-username/%s", u.BaseURL, username)
-	fmt.Printf("%s - %s\n", username, url)
-
-	resp, err := u.Client.Get(url)
-	if err != nil {
-		return "", fmt.Errorf("[ERGServiceClient] failed to call user service: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return "", fmt.Errorf("[ERGServiceClient] user not found")
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("[ERGServiceClient] user service returned status %d", resp.StatusCode)
-	}
-
-	var result getUserIDResponse
+	var result []GetEntitiesResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", fmt.Errorf("[ERGServiceClient] failed to decode response: %w", err)
+		return nil, fmt.Errorf("failed to decode response: %w", err)
 	}
 
-	return result.UserID, nil
+	return result, nil
 }
 
-func (u *ERGService) DeleteUserProfile(userID string) error {
-	url := fmt.Sprintf("%s/users/%s", u.BaseURL, userID)
+func (u *ERGServiceClient) GetRelationshipsProfile(entitiesPairs [][2]string) ([]GetRelationshipsResponse, error) {
+	url := fmt.Sprintf("%s/api/v1/erg/relationships/details", u.BaseURL)
 
-	req, err := http.NewRequest(http.MethodDelete, url, nil)
-	if err != nil {
-		return fmt.Errorf("[ERGServiceClient] failed to build delete request: %w", err)
+	reqBody := GetRelationshipsRequest{
+		Pairs: entitiesPairs,
 	}
 
-	resp, err := u.Client.Do(req)
+	body, err := json.Marshal(reqBody)
 	if err != nil {
-		return fmt.Errorf("[ERGServiceClient] failed to delete user: %w", err)
+		return nil, fmt.Errorf("failed to marshal request body: %v", err)
+	}
+
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(body))
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request to ERG service: %v", err)
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
-		return fmt.Errorf("[ERGServiceClient] unexpected status when deleting user: %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("ERG service returned status %d", resp.StatusCode)
 	}
-	return nil
+
+	var relationships []GetRelationshipsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&relationships); err != nil {
+		return nil, fmt.Errorf("failed to decode ERG response: %v", err)
+	}
+
+	return relationships, nil
 }
