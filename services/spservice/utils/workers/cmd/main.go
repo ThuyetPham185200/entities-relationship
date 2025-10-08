@@ -25,7 +25,7 @@ func main() {
 	// Start a goroutine to push tasks
 	go func() {
 		for i := 0; i < 20; i++ {
-			task := tasks.NewTask(i, ShortestPath, i) // e.g. Add(i, i*2)
+			task := tasks.NewTask(ShortestPath, i) // e.g. Add(i, i*2)
 			ok := workerPool.Tasks.Push(task)
 			if !ok {
 				fmt.Printf("Task %d dropped: queue full\n", i)

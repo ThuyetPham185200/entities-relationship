@@ -6,17 +6,15 @@ import (
 )
 
 type Task struct {
-	TaskID  int
 	Func    interface{}   // function to call
 	Args    []interface{} // arguments to pass
 	Results []interface{} // Result to return
 }
 
-func NewTask(taskID int, f interface{}, args ...interface{}) *Task {
+func NewTask(f interface{}, args ...interface{}) *Task {
 	return &Task{
-		TaskID: taskID,
-		Func:   f,
-		Args:   args,
+		Func: f,
+		Args: args,
 	}
 }
 
