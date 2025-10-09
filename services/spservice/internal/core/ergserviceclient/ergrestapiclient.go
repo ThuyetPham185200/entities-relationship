@@ -31,16 +31,16 @@ type GetEntitiesResponse struct {
 	RefLink          string `json:"ref_link"`
 }
 
-type GetRelationshipsRequest struct {
-	Pairs [][2]string `json:"ids"` // Example: [["E5001", "E5002"], ["E6003", "E6010"]]
-}
-
 type GetRelationshipsResponse struct {
 	EntitySrc        string `json:"entity_src"`
 	EntityDst        string `json:"entity_dst"`
 	RelationshipType string `json:"relationship_type"`
 	ShortDescription string `json:"short_description"`
 	RefLink          string `json:"ref_link"`
+}
+
+type GetRelationshipsRequest struct {
+	Pairs [][2]string `json:"ids"` // Example: [["E5001", "E5002"], ["E6003", "E6010"]]
 }
 
 // GetEntitiesProfile queries ERGService for multiple entity profiles

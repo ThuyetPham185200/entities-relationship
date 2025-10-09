@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package grpcerg;
+option go_package = "ergservice/internal/api/grpcerg/pb";
+
+// Request for entity details
+message GetEntitiesRequest {
+  repeated string ids = 1;
+}
+
+// Response for a single entity
+message EntityInfo {
+  string name = 1;
+  string entity_type = 2;
+  string short_description = 3;
+  string ref_link = 4;
+}
+
+// Request for relationship details
+message GetRelationshipsRequest {
+  repeated Pair ids = 1;
+}
+
+message Pair {
+  string entity_src = 1;
+  string entity_dst = 2;
+}
+
+message RelationshipInfo {
+  string entity_src = 1;
+  string entity_dst = 2;
+  string relationship_type = 3;
+  string short_description = 4;
+  string ref_link = 5;
+}
+
+// gRPC service definition
+service ERGService {
+  rpc GetEntitiesDetails (GetEntitiesRequest) returns (stream EntityInfo);
+  rpc GetRelationshipsDetails (GetRelationshipsRequest) returns (stream RelationshipInfo);
+}

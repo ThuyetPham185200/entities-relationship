@@ -9,6 +9,17 @@ import (
 	"github.com/gorilla/mux"
 )
 
+type SPProcessResult struct {
+	RequestID           string        `json:"request_id"`
+	WebsocketServerInfo WebsocketInfo `json:"websocket_server_info"`
+	Status              string        `json:"status"`
+}
+
+type WebsocketInfo struct {
+	IP   string `json:"ip"`
+	Port string `json:"port"`
+}
+
 type SPManager interface {
 	Start()
 	Stop()
@@ -54,15 +65,14 @@ func (e *SPAPI) handleGetShortestPath(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Trả về thông tin cho client
-	resp := map[string]interface{}{
-		"request_id": requestID,
-		"websocket_server_info": map[string]string{
-			"ip":   wsinfo.IP,
-			"port": wsinfo.PORT,
+	resp := SPProcessResult{
+		RequestID: requestID,
+		WebsocketServerInfo: WebsocketInfo{
+			IP:   wsinfo.IP,
+			Port: wsinfo.PORT,
 		},
-		"status": "shortest path processing",
+		Status: "shortest path processing",
 	}
-
 	// Submit job tới SPManager (xử lý async)
 	err = e.spmanager.Submit(requestID, entityOne, entityTwo)
 	if err != nil {
