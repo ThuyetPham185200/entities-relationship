@@ -1,13 +1,17 @@
 package spmanager
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"spservice/internal/core/ergserviceclient"
 	"spservice/internal/core/ergserviceclient/grpcerg/pb"
+	"spservice/internal/core/kafkaclient"
 	algo "spservice/internal/core/srpalgorithm"
 	"spservice/internal/core/srpalgorithm/algorithms"
 	"spservice/internal/infra/redisclient"
 	"spservice/internal/infra/store"
+	"spservice/internal/model"
 	"spservice/utils/workers"
 	tasks "spservice/utils/workers/task"
 )
@@ -17,9 +21,10 @@ type SPManager struct {
 	workerPool  *workers.WorkerPool
 	redisClient *redisclient.RedisClient
 	ergclient   *ergserviceclient.ERGGRPCClient
+	kafkaClient *kafkaclient.KafkaProducer
 }
 
-func NewSPManager(redisconfig *redisclient.RedisConfig,
+func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient.KafkaConfig,
 	erggrpcaddress string,
 	nworkers int,
 	ntasks int,
@@ -35,10 +40,17 @@ func NewSPManager(redisconfig *redisclient.RedisConfig,
 	)
 	sp.workerPool = workers.NewWorkerPool(nworkers, ntasks)
 	sp.ergclient = ergserviceclient.NewERGGRPCClient(erggrpcaddress)
+	sp.kafkaClient = &kafkaclient.KafkaProducer{}
+	sp.kafkaClient.Init(kafkaConfig)
 	return sp
 }
 
 func (s *SPManager) Start() {
+	err := s.kafkaClient.Open()
+	if err != nil {
+		fmt.Printf("Fail to open kafka producer : %v", err)
+		return
+	}
 	s.ergclient.Start()
 	s.workerPool.Start()
 }
@@ -46,6 +58,10 @@ func (s *SPManager) Start() {
 func (s *SPManager) Stop() {
 	s.workerPool.Stop()
 	s.ergclient.Stop()
+	err := s.kafkaClient.Close()
+	if err != nil {
+		fmt.Printf("Fail to close kafka producer : %v", err)
+	}
 }
 
 func (s *SPManager) Submit(requestID, start, end string) error {
@@ -72,5 +88,62 @@ func (s *SPManager) sptask(requestID, start, end string) {
 		}
 		entitiesPairs = append(entitiesPairs, pair)
 	}
-	//
+	// get entities infor
+	entitiesInfo, err := s.ergclient.GetEntitiesDetails(context.Background(), entities)
+	if err != nil {
+
+	}
+	// get relationships infor
+	relationshipsInfo, err := s.ergclient.GetRelationshipsDetails(context.Background(), entitiesPairs)
+	if err != nil {
+
+	}
+
+	spevent := model.SPEvent{
+		RequestID:     requestID,
+		Entities:      s.convertEntitiesList(entitiesInfo),
+		Relationships: s.convertRelationshipsList(relationshipsInfo),
+	}
+
+	speventBytes, _ := json.Marshal(spevent)
+	s.kafkaClient.Push(speventBytes)
+}
+
+// Convert single EntityInfo to EntityInformation
+func (s *SPManager) convertEntityInfo(e *pb.EntityInfo) model.EntityInformation {
+	return model.EntityInformation{
+		Name:             e.Name,
+		EntityType:       e.EntityType,
+		ShortDescription: e.ShortDescription,
+		RefLink:          e.RefLink,
+	}
+}
+
+// Convert slice of *pb.EntityInfo to slice of EntityInformation
+func (s *SPManager) convertEntitiesList(entities []*pb.EntityInfo) []model.EntityInformation {
+	result := make([]model.EntityInformation, 0, len(entities))
+	for _, e := range entities {
+		result = append(result, s.convertEntityInfo(e))
+	}
+	return result
+}
+
+// Convert a single RelationshipInfo to RelationshipInformation
+func (s *SPManager) convertRelationshipInfo(r *pb.RelationshipInfo) model.RelationshipInformation {
+	return model.RelationshipInformation{
+		EntitySrc:        r.EntitySrc,
+		EntityDst:        r.EntityDst,
+		RelationshipType: r.RelationshipType,
+		ShortDescription: r.ShortDescription,
+		RefLink:          r.RefLink,
+	}
+}
+
+// Convert a slice of *RelationshipInfo to []RelationshipInformation
+func (s *SPManager) convertRelationshipsList(relations []*pb.RelationshipInfo) []model.RelationshipInformation {
+	result := make([]model.RelationshipInformation, 0, len(relations))
+	for _, r := range relations {
+		result = append(result, s.convertRelationshipInfo(r))
+	}
+	return result
 }

@@ -21,8 +21,6 @@ type WebsocketInfo struct {
 }
 
 type SPManager interface {
-	Start()
-	Stop()
 	Submit(requestID, start, end string) error
 }
 
