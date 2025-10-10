@@ -1,0 +1,45 @@
+package speventshandler
+
+import (
+	"notificationservice/internal/core/kafkaclient"
+	workerpocessor "notificationservice/internal/core/speventshandler/wokerprocessor"
+	"notificationservice/utils/safecontainer"
+)
+
+type SPEventsHandler struct {
+	KafkaConsumer *kafkaclient.KafkaConsumer
+	SPEventMap    *safecontainer.SafeMap
+	SPEventWorker *workerpocessor.SPEventsWorker
+}
+
+func NewSPEventHandler(kafkaCfg *kafkaclient.KafkaConfig, wsmap *safecontainer.SafeMap) *SPEventsHandler {
+	kafka := &kafkaclient.KafkaConsumer{}
+	kafka.Init(kafkaCfg)
+	spmap := safecontainer.NewSafeMap()
+	spworker := workerpocessor.NewSPEventsWorker(kafka, spmap, wsmap)
+	return &SPEventsHandler{
+		KafkaConsumer: kafka,
+		SPEventMap:    spmap,
+		SPEventWorker: spworker,
+	}
+}
+
+func (sp *SPEventsHandler) Start() error {
+	if err := sp.KafkaConsumer.Open(); err != nil {
+		return err
+	}
+	if err := sp.SPEventWorker.Start(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (sp *SPEventsHandler) Stop() error {
+
+	_ = sp.KafkaConsumer.Close()
+
+	if err := sp.SPEventWorker.Stop(); err != nil {
+		return err
+	}
+	return nil
+}
