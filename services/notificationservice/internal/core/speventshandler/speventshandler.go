@@ -2,7 +2,8 @@ package speventshandler
 
 import (
 	"notificationservice/internal/core/kafkaclient"
-	workerpocessor "notificationservice/internal/core/speventshandler/wokerprocessor"
+	workerpocessor "notificationservice/internal/core/speventshandler/speventsworker"
+	"notificationservice/internal/core/websockets"
 	"notificationservice/utils/safecontainer"
 )
 
@@ -12,11 +13,11 @@ type SPEventsHandler struct {
 	SPEventWorker *workerpocessor.SPEventsWorker
 }
 
-func NewSPEventHandler(kafkaCfg *kafkaclient.KafkaConfig, wsmap *safecontainer.SafeMap) *SPEventsHandler {
+func NewSPEventHandler(kafkaCfg *kafkaclient.KafkaConfig, wsmap *safecontainer.SafeMap, wss *websockets.WebSocketServer) *SPEventsHandler {
 	kafka := &kafkaclient.KafkaConsumer{}
 	kafka.Init(kafkaCfg)
 	spmap := safecontainer.NewSafeMap()
-	spworker := workerpocessor.NewSPEventsWorker(kafka, spmap, wsmap)
+	spworker := workerpocessor.NewSPEventsWorker(kafka, spmap, wsmap, wss)
 	return &SPEventsHandler{
 		KafkaConsumer: kafka,
 		SPEventMap:    spmap,

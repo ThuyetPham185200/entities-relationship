@@ -1,8 +1,8 @@
 package workerpocessor
 
 import (
-	"context"
 	"log"
+	"sync/atomic"
 	"time"
 )
 
@@ -10,30 +10,39 @@ import (
 // để các server embed lại
 type BaseWorkerProcessor struct {
 	processor WorkerProcessor
-	cancel    context.CancelFunc
+	isRunning atomic.Bool
 }
 
 func (b *BaseWorkerProcessor) Init(p WorkerProcessor) {
+	b.isRunning.Store(false)
 	b.processor = p
 }
 
 func (b *BaseWorkerProcessor) Start() error {
 	log.Println("Starting Worker...")
-
+	b.isRunning.Store(true)
 	// chạy task trong goroutine riêng
 	go func() {
-		if err := b.processor.RunningTask(); err != nil {
-			log.Printf("Worker stopped with error: %v", err)
+		for b.isRunning.Load() {
+			err := b.processor.RunningTask()
+			if err != nil {
+				log.Printf("RunningTask has an error %v\n", err)
+				b.Stop()
+			}
 		}
+
 	}()
 	log.Println("Started Worker!!")
 	return nil
 }
 
+func (b *BaseWorkerProcessor) IsRunning() bool {
+	return b.isRunning.Load()
+}
+
 func (b *BaseWorkerProcessor) Stop() error {
 	log.Println("Stopping Worker...")
-	// Ở đây base class không biết chi tiết stop,
-	// có thể override trong HttpWorker nếu cần shutdown http.Worker
+	b.isRunning.Store(false)
 	return nil
 }
 
