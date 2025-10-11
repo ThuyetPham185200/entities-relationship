@@ -28,6 +28,16 @@ func (sm *SafeMap) Load(key string) (interface{}, bool) {
 	return val, ok
 }
 
+func (sm *SafeMap) LoadVsDelete(key string) (interface{}, bool) {
+	sm.mu.Lock()         // Acquire write lock (we are modifying the map)
+	defer sm.mu.Unlock() // Release lock when done
+
+	val, ok := sm.data[key]
+	if ok {
+		delete(sm.data, key)
+	}
+	return val, ok
+}
 func (sm *SafeMap) Delete(key string) {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()

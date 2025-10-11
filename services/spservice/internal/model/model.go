@@ -7,8 +7,20 @@ type EntityInformation struct {
 	RefLink          string `json:"ref_link"`
 }
 
+type SPEventType string
+
+const (
+	SPEventTypeLog    SPEventType = "log"
+	SPEventTypeResult SPEventType = "result"
+)
+
 type SPEvent struct {
-	RequestID     string `json:"request_id"`
+	RequestID string      `json:"request_id"`
+	Type      SPEventType `json:"type"` // "log" or "result"
+
+	// Log event
+	Message string `json:"message,omitempty"`
+
 	Entities      []EntityInformation
 	Relationships []RelationshipInformation
 }

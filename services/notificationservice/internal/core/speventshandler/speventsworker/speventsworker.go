@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"notificationservice/internal/core/kafkaclient"
 	"notificationservice/internal/core/websockets"
-	workerpocessor "notificationservice/internal/core/wokerprocessor"
+	workerpocessor "notificationservice/internal/core/workerprocessor"
 	"notificationservice/internal/model"
 	"notificationservice/utils/safecontainer"
 	"time"

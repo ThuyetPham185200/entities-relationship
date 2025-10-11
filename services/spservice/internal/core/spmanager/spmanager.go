@@ -101,6 +101,7 @@ func (s *SPManager) sptask(requestID, start, end string) {
 
 	spevent := model.SPEvent{
 		RequestID:     requestID,
+		Type:          model.SPEventTypeResult,
 		Entities:      s.convertEntitiesList(entitiesInfo),
 		Relationships: s.convertRelationshipsList(relationshipsInfo),
 	}
