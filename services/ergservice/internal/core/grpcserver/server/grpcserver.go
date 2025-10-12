@@ -18,9 +18,7 @@ type GRPCServer struct {
 func NewGRPCServer(addr string, register RegisterGRPCAPI) *GRPCServer {
 	grpcs := grpc.NewServer()
 	lis, err := net.Listen("tcp", addr)
-
 	register(grpcs)
-
 	if err != nil {
 		log.Fatalf("[GRPCServer] failed to listen: %v", err)
 		return nil

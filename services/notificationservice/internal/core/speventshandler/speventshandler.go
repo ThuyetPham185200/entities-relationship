@@ -13,10 +13,13 @@ type SPEventsHandler struct {
 	SPEventWorker *workerpocessor.SPEventsWorker
 }
 
-func NewSPEventHandler(kafkaCfg *kafkaclient.KafkaConfig, wsmap *safecontainer.SafeMap, wss *websockets.WebSocketServer) *SPEventsHandler {
+func NewSPEventHandler(kafkaCfg *kafkaclient.KafkaConfig,
+	spmap *safecontainer.SafeMap,
+	wsmap *safecontainer.SafeMap,
+	wss *websockets.WebSocketServer) *SPEventsHandler {
 	kafka := &kafkaclient.KafkaConsumer{}
 	kafka.Init(kafkaCfg)
-	spmap := safecontainer.NewSafeMap()
+	//spmap := safecontainer.NewSafeMap()
 	spworker := workerpocessor.NewSPEventsWorker(kafka, spmap, wsmap, wss)
 	return &SPEventsHandler{
 		KafkaConsumer: kafka,

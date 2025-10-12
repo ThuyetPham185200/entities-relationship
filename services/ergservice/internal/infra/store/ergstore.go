@@ -12,8 +12,8 @@ type ERGStore struct {
 	RelationshipsTable *tables.RelationshipsTable
 }
 
-func NewERGStore(host, port, user, password, dbname string) *ERGStore {
-	db := dbclient.NewPostgresClient(host, port, user, password, dbname)
+func NewERGStore(cfg dbclient.PostGresConfig) *ERGStore {
+	db := dbclient.NewPostgresClient(cfg)
 	return &ERGStore{
 		DBclient:           db,
 		EntitiesTable:      tables.NewEntitiesTable(db),

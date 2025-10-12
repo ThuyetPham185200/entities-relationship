@@ -8,14 +8,22 @@ import (
 	_ "github.com/lib/pq"
 )
 
+type PostGresConfig struct {
+	Host     string
+	Port     string
+	User     string
+	Password string
+	DBname   string
+}
+
 type PostgresClient struct {
 	DB *sql.DB
 }
 
-func NewPostgresClient(host, port, user, password, dbname string) *PostgresClient {
+func NewPostgresClient(config PostGresConfig) *PostgresClient {
 	psqlInfo := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		host, port, user, password, dbname,
+		config.Host, config.Port, config.User, config.Password, config.DBname,
 	)
 
 	db, err := sql.Open("postgres", psqlInfo)
