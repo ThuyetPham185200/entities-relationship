@@ -1,6 +1,8 @@
 package tables
 
-import dbclient "ergservice/internal/infra/postgresclient"
+import (
+	dbclient "ergservice/internal/infra/postgresclient"
+)
 
 // RelationshipTypesTable kế thừa BaseTable
 type RelationshipTypesTable struct {

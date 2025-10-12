@@ -1,6 +1,9 @@
 package tables
 
-import dbclient "ergservice/internal/infra/postgresclient"
+import (
+	dbclient "ergservice/internal/infra/postgresclient"
+	"ergservice/internal/model"
+)
 
 // EntitiesTable kế thừa BaseTable
 type EntitiesTable struct {
@@ -28,4 +31,32 @@ func NewEntitiesTable(client *dbclient.PostgresClient) *EntitiesTable {
 			},
 		},
 	}
+}
+
+func (e *EntitiesTable) GetEntityByID(id string) (model.GetEntitiesResponse, error) {
+	var resp model.GetEntitiesResponse
+
+	query := `SELECT entity_id, name, short_description, ref_link, entity_type_id, created_at, updated_at FROM entities WHERE entity_id = $1`
+	var EntityTypeID string
+	err := e.Client.DB.QueryRow(query, id).Scan(
+		&resp.EntityID,
+		&resp.Name,
+		&resp.ShortDescription,
+		&resp.RefLink,
+		&EntityTypeID,
+		&resp.CreatedAt,
+		&resp.UpdatedAt,
+	)
+	if err != nil {
+		return resp, err
+	}
+
+	// Step 2: get entity type name
+	queryType := `SELECT name FROM entity_types WHERE entity_type_id = $1`
+	err = e.Client.DB.QueryRow(queryType, EntityTypeID).Scan(&resp.EntityType)
+	if err != nil {
+		return resp, err
+	}
+
+	return resp, nil
 }

@@ -4,16 +4,16 @@ import (
 	pb "ergservice/internal/api/grpcerg/pb"
 )
 
-type ERGGrpcServer struct {
+type ERGGrpcAPI struct {
 	pb.UnimplementedERGServiceServer
 	store ERGStore
 }
 
-func NewERGGrpcServer(store ERGStore) *ERGGrpcServer {
-	return &ERGGrpcServer{store: store}
+func NewERGGrpcAPI(store ERGStore) *ERGGrpcAPI {
+	return &ERGGrpcAPI{store: store}
 }
 
-func (s *ERGGrpcServer) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ERGService_GetEntitiesDetailsServer) error {
+func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ERGService_GetEntitiesDetailsServer) error {
 	for _, id := range req.Ids {
 		entity, err := s.store.GetEntityByID(id)
 		if err != nil {
@@ -32,7 +32,7 @@ func (s *ERGGrpcServer) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb
 	return nil
 }
 
-func (s *ERGGrpcServer) GetRelationshipsDetails(req *pb.GetRelationshipsRequest, stream pb.ERGService_GetRelationshipsDetailsServer) error {
+func (s *ERGGrpcAPI) GetRelationshipsDetails(req *pb.GetRelationshipsRequest, stream pb.ERGService_GetRelationshipsDetailsServer) error {
 	for _, pair := range req.Ids {
 		rel, err := s.store.GetRelationship(pair.EntitySrc, pair.EntityDst)
 		if err != nil {
