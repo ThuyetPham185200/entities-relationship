@@ -22,6 +22,7 @@ type SPManager struct {
 	redisClient *redisclient.RedisClient
 	ergclient   *ergserviceclient.ERGGRPCClient
 	kafkaClient *kafkaclient.KafkaProducer
+	spstore     *store.SPStore
 }
 
 func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient.KafkaConfig,
@@ -30,11 +31,19 @@ func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient
 	ntasks int,
 	ergrapName string) *SPManager {
 	sp := &SPManager{}
-	ergrap := store.NewERGrap(redisconfig, ergrapName)
-	sp.redisClient = ergrap.RedisClient
+	kfcfg := kafkaclient.KafkaConfig{
+		BootstrapServers: "localhost:19092",
+		Topic:            "relationships",
+		ExtraConfig: map[string]string{
+			"group.id":          "group-1",
+			"auto.offset.reset": "earliest",
+		},
+	}
+	spstore := store.NewSPStore(redisconfig, kfcfg, ergrapName)
+	sp.redisClient = spstore.Ergrap.RedisClient
 	sp.algoManager = algo.NewSRPAlgorithmManager(
 		&algorithms.BaseAlgo{
-			Graph: ergrap,
+			Graph: spstore.Ergrap,
 		},
 		"BFS",
 	)
@@ -42,6 +51,7 @@ func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient
 	sp.ergclient = ergserviceclient.NewERGGRPCClient(erggrpcaddress)
 	sp.kafkaClient = &kafkaclient.KafkaProducer{}
 	sp.kafkaClient.Init(kafkaConfig)
+	sp.spstore = spstore
 	return sp
 }
 
@@ -51,6 +61,10 @@ func (s *SPManager) Start() {
 		fmt.Printf("Fail to open kafka producer : %v", err)
 		return
 	}
+	if err := s.spstore.Start(); err != nil {
+		fmt.Printf("Fail to start SPStore : %v", err)
+		return
+	}
 	s.ergclient.Start()
 	s.workerPool.Start()
 }
@@ -58,6 +72,9 @@ func (s *SPManager) Start() {
 func (s *SPManager) Stop() {
 	s.workerPool.Stop()
 	s.ergclient.Stop()
+	if err := s.spstore.Stop(); err != nil {
+		fmt.Printf("Fail to close SPStore : %v", err)
+	}
 	err := s.kafkaClient.Close()
 	if err != nil {
 		fmt.Printf("Fail to close kafka producer : %v", err)
