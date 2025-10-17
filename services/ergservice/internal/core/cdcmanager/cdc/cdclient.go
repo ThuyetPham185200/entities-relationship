@@ -5,7 +5,6 @@ import (
 	"ergservice/internal/core/cdcmanager/cdc/processor"
 	"fmt"
 	"log"
-	"strings"
 	"time"
 
 	"github.com/jackc/pglogrepl"
@@ -26,10 +25,7 @@ type CDCConfig struct {
 	Lsn              pglogrepl.LSN
 }
 
-var event = struct {
-	relation string
-	columns  []string
-}{}
+//var relationStore = make(map[uint32]*pglogrepl.RelationMessage)
 
 func (c *CDCConfig) ConnStr() string {
 	return fmt.Sprintf(
@@ -162,27 +158,33 @@ func (s *CDCClient) RunningTask() {
 				return
 			}
 
-			// switch m := logicalMsg.(type) {
 			// case *pglogrepl.RelationMessage:
-			// 	// Remember table schema
-			// 	event.columns = make([]string, len(m.Columns))
-			// 	for i, col := range m.Columns {
-			// 		event.columns[i] = col.Name
-			// 	}
-			// 	event.relation = m.Namespace + "." + m.RelationName
-			// 	log.Printf("[Relation] %s", event.relation)
+			// 	relationStore[m.RelationID] = m
+			// 	fmt.Printf("🧩 Relation cached: %s.%s (cols: %d)\n",
+			// 		m.Namespace, m.RelationName, len(m.Columns))
 
 			// case *pglogrepl.InsertMessage:
-			// 	s.printChange("INSERT", m.Tuple)
+			// 	if rel, ok := relationStore[m.RelationID]; ok {
+			// 		printChange("INSERT", rel, m.Tuple)
+			// 	} else {
+			// 		log.Printf("unknown relation ID: %d", m.RelationID)
+			// 	}
 
 			// case *pglogrepl.UpdateMessage:
-			// 	s.printChange("UPDATE", m.NewTuple)
+			// 	if rel, ok := relationStore[m.RelationID]; ok {
+			// 		printChange("UPDATE", rel, m.NewTuple)
+			// 	}
 
 			// case *pglogrepl.DeleteMessage:
-			// 	s.printChange("DELETE", m.OldTuple)
+			// 	if rel, ok := relationStore[m.RelationID]; ok {
+			// 		printChange("DELETE", rel, m.OldTuple)
+			// 	}
 
 			// case *pglogrepl.TruncateMessage:
-			// 	log.Printf("[TRUNCATE] RelationIDs=%v", m.RelationIDs)
+			// 	fmt.Printf("TRUNCATE: %v\n", m.RelationIDs)
+
+			// default:
+			// 	fmt.Printf("Unhandled logical message: %T\n", m)
 			// }
 
 			s.handler(logicalMsg)
@@ -195,19 +197,19 @@ func (s *CDCClient) RunningTask() {
 	}
 }
 
-func (s *CDCClient) printChange(op string, tuple *pglogrepl.TupleData) {
-	if tuple == nil {
-		fmt.Printf("%s %s (nil tuple)\n", op, event.relation)
-		return
-	}
+// func (s *CDCClient) printChange(op string, rel *pglogrepl.RelationMessage, tuple *pglogrepl.TupleData) {
+// 	if rel == nil || tuple == nil {
+// 		return
+// 	}
 
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("%s %s (", op, event.relation))
-	for i, col := range tuple.Columns {
-		if col.Data != nil {
-			sb.WriteString(fmt.Sprintf("%s: %s ", event.columns[i], string(col.Data)))
-		}
-	}
-	sb.WriteString(")")
-	fmt.Println(sb.String())
-}
+// 	var sb strings.Builder
+// 	sb.WriteString(fmt.Sprintf("%s %s.%s (", op, rel.Namespace, rel.RelationName))
+
+// 	for i, col := range tuple.Columns {
+// 		if col.Data != nil {
+// 			sb.WriteString(fmt.Sprintf("%s: %s ", rel.Columns[i].Name, string(col.Data)))
+// 		}
+// 	}
+// 	sb.WriteString(")")
+// 	fmt.Println(sb.String())
+// }

@@ -22,3 +22,10 @@ type GetRelationshipsResponse struct {
 	CreatedAt        string `json:"created_at,omitempty"`
 	UpdatedAt        string `json:"updated_at,omitempty"`
 }
+
+type DBEvent struct {
+	DBName string      `json:"db_name"`
+	DBID   uint32      `json:"db_id"`
+	CMD    string      `json:"cmd"`
+	Data   interface{} `json:"data"`
+}

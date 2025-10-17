@@ -32,3 +32,10 @@ type RelationshipInformation struct {
 	ShortDescription string `json:"short_description"`
 	RefLink          string `json:"ref_link"`
 }
+
+type DBEvent struct {
+	DBName string      `json:"db_name"`
+	DBID   uint32      `json:"db_id"`
+	CMD    string      `json:"cmd"`
+	Data   interface{} `json:"data"`
+}
