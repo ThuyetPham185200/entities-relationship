@@ -35,10 +35,8 @@ func NewGatewayModel() *GatewayModel {
 	var gateway = &GatewayModel{}
 	gateway.RequestQueue = make(chan RawRequestData, 1024)
 	gateway.ServiceGroups = []apis.ServiceGroup{
-		apis.AuthService,
-		apis.UserService,
-		apis.PostsService,
-		apis.ReactionsService,
+		apis.SPService,
+		apis.SearchService,
 	}
 	gateway.TopicAuthMap = make(map[string]bool)
 	gateway.RateLimitMap = make(map[string]int)

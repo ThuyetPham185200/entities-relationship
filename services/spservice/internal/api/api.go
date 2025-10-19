@@ -38,7 +38,7 @@ func NewSPAPI() *SPAPI {
 }
 
 func (e *SPAPI) RegisterRoute(r *mux.Router) {
-	r.HandleFunc("api/v1/srp/search", e.handleGetShortestPath).Methods("GET")
+	r.HandleFunc("/api/v1/srp/search", e.handleGetShortestPath).Methods("GET")
 }
 
 // handleGetShortestPath xử lý request shortest path
