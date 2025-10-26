@@ -20,9 +20,11 @@ type ERGSynchronizer struct {
 func NewERGSynchronizer(relCfg kafkaclient.KafkaConfig) *ERGSynchronizer {
 	relc := &kafkaclient.KafkaConsumer{}
 	relc.Init(relCfg)
-	return &ERGSynchronizer{
+	sync := &ERGSynchronizer{
 		relconsumer: relc,
 	}
+	sync.Init(sync)
+	return sync
 }
 
 func (e *ERGSynchronizer) RegisterHandler(h HandlerEvent) {

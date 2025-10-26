@@ -36,6 +36,14 @@ func (a *App) init() {
 			Password: "",
 			DBNumber: 1,
 		},
+		kafkaclient.KafkaConfig{
+			BootstrapServers: "localhost:19092",
+			Topic:            "relationships",
+			ExtraConfig: map[string]string{
+				"group.id":          "group-1",
+				"auto.offset.reset": "lastest",
+			},
+		},
 		&kafkaclient.KafkaConfig{
 			BootstrapServers: "localhost:19092",
 			Topic:            "spevents-topic",

@@ -25,21 +25,13 @@ type SPManager struct {
 	spstore     *store.SPStore
 }
 
-func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient.KafkaConfig,
+func NewSPManager(redisconfig *redisclient.RedisConfig, asynkcfg kafkaclient.KafkaConfig, spkCfg *kafkaclient.KafkaConfig,
 	erggrpcaddress string,
 	nworkers int,
 	ntasks int,
 	ergrapName string) *SPManager {
 	sp := &SPManager{}
-	kfcfg := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
-		Topic:            "relationships",
-		ExtraConfig: map[string]string{
-			"group.id":          "group-1",
-			"auto.offset.reset": "earliest",
-		},
-	}
-	spstore := store.NewSPStore(redisconfig, kfcfg, ergrapName)
+	spstore := store.NewSPStore(redisconfig, asynkcfg, ergrapName)
 	sp.redisClient = spstore.Ergrap.RedisClient
 	sp.algoManager = algo.NewSRPAlgorithmManager(
 		&algorithms.BaseAlgo{
@@ -50,7 +42,7 @@ func NewSPManager(redisconfig *redisclient.RedisConfig, kafkaConfig *kafkaclient
 	sp.workerPool = workers.NewWorkerPool(nworkers, ntasks)
 	sp.ergclient = ergserviceclient.NewERGGRPCClient(erggrpcaddress)
 	sp.kafkaClient = &kafkaclient.KafkaProducer{}
-	sp.kafkaClient.Init(kafkaConfig)
+	sp.kafkaClient.Init(spkCfg)
 	sp.spstore = spstore
 	return sp
 }

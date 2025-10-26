@@ -36,7 +36,7 @@ func (a *App) init() {
 			"auto.offset.reset": "earliest",
 		},
 	}
-	searchmanager := searchmanager.NewSearchManger(kfcfg, "../data/entity_index")
+	searchmanager := searchmanager.NewSearchManger(kfcfg, "./data/entity_index")
 	api := api.NewSearchAPI(searchmanager)
 	a.api = api
 	a.searchmanager = searchmanager
