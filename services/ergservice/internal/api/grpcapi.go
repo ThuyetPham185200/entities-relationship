@@ -2,15 +2,24 @@ package api
 
 import (
 	pb "ergservice/internal/api/grpcerg/pb"
+	"ergservice/internal/infra/store"
 )
 
 type ERGGrpcAPI struct {
 	pb.UnimplementedERGServiceServer
-	store ERGStore
+	store *store.ERGStore
 }
 
-func NewERGGrpcAPI(store ERGStore) *ERGGrpcAPI {
+func NewERGGrpcAPI(store *store.ERGStore) *ERGGrpcAPI {
 	return &ERGGrpcAPI{store: store}
+}
+
+func (s *ERGGrpcAPI) Open() error {
+	return s.store.Open()
+}
+
+func (s *ERGGrpcAPI) Close() error {
+	return s.store.Close()
 }
 
 func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ERGService_GetEntitiesDetailsServer) error {
@@ -21,7 +30,7 @@ func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ER
 		}
 		resp := &pb.EntityInfo{
 			Name:             entity.Name,
-			EntityType:       entity.EntityType,
+			EntityType:       "",
 			ShortDescription: entity.ShortDescription,
 			RefLink:          entity.RefLink,
 		}
@@ -41,7 +50,7 @@ func (s *ERGGrpcAPI) GetRelationshipsDetails(req *pb.GetRelationshipsRequest, st
 		resp := &pb.RelationshipInfo{
 			EntitySrc:        rel.EntitySrc,
 			EntityDst:        rel.EntityDst,
-			RelationshipType: rel.RelType,
+			RelationshipType: "",
 			ShortDescription: rel.ShortDescription,
 			RefLink:          rel.RefLink,
 		}

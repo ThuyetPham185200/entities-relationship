@@ -2,7 +2,7 @@
 package limiter
 
 import (
-	"gatewayapi/internal/middleware/ratelimiter/algorithm"
+	"gatewayapi/internal/core/middleware/ratelimiter/algorithm"
 	"strings"
 )
 

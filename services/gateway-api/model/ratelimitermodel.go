@@ -1,5 +1,7 @@
 package model
 
+import "fmt"
+
 type RateLimterModel struct {
 	FeatureLimits   map[string]int
 	IPLimit         int
@@ -7,11 +9,11 @@ type RateLimterModel struct {
 }
 
 func NewRateLimterModel(featureLimits map[string]int, ipLimit int, maxRequestLimit int) *RateLimterModel {
-	// fmt.Printf("---------------------------------------\n")
-	// for action, limit := range featureLimits {
-	// 	fmt.Printf("Action: %s, Limit: %d\n", action, limit)
-	// }
-	// fmt.Printf("---------------------------------------\n")
+	fmt.Printf("---------------------------------------\n")
+	for action, limit := range featureLimits {
+		fmt.Printf("Action: %s, Limit: %d\n", action, limit)
+	}
+	fmt.Printf("---------------------------------------\n")
 
 	return &RateLimterModel{
 		FeatureLimits:   featureLimits,

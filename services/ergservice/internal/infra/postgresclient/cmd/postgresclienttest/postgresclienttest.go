@@ -9,70 +9,71 @@ import (
 
 func main() {
 	client := dbclient.NewPostgresClient(
-		"localhost", // IP
-		"5432",      // Port
-		"taopq",     // user_name
-		"123456a@",  // password
-		"mydb",      // db
-	)
+		dbclient.PostGresConfig{
+			Host:     "localhost", // IP
+			Port:     "5432",      // Port
+			User:     "taopq",     // user_name
+			Password: "123456a@",  // password
+			DBname:   "mydb",      // db
+		})
 	defer client.Close()
-	////////////////////////////////////////////////////////////////////////////////////
-	// Tạo bảng Domains
-	domainsTable := tables.NewDomainsTable(client)
+	// ////////////////////////////////////////////////////////////////////////////////////
+	// // Tạo bảng Domains
+	// domainsTable := tables.NewDomainsTable(client)
 
-	if !client.SearchTable(domainsTable.TableName) {
-		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", domainsTable.TableName)
-		domainsTable.CreateTable()
-	} else {
-		fmt.Printf("%s EXISTED\n", domainsTable.TableName)
-	}
+	// if !client.SearchTable(domainsTable.TableName) {
+	// 	fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", domainsTable.TableName)
+	// 	domainsTable.CreateTable()
+	// } else {
+	// 	fmt.Printf("%s EXISTED\n", domainsTable.TableName)
+	// }
 
-	// Lấy tất cả Domains
-	rows, err := domainsTable.GetAll()
-	if err != nil {
-		log.Fatal(err)
-	}
-	for _, row := range rows {
-		fmt.Println(row)
-	}
-	////////////////////////////////////////////////////////////////////////////////////
-	// Tạo bảng Entity Type
-	entityTypeTable := tables.NewEntityTypesTable(client)
+	// // Lấy tất cả Domains
+	// rows, err := domainsTable.GetAll()
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
+	// for _, row := range rows {
+	// 	fmt.Println(row)
+	// }
+	// ////////////////////////////////////////////////////////////////////////////////////
+	// // Tạo bảng Entity Type
+	// entityTypeTable := tables.NewEntityTypesTable(client)
 
-	if !client.SearchTable(entityTypeTable.TableName) {
-		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", entityTypeTable.TableName)
-		entityTypeTable.CreateTable()
-	} else {
-		fmt.Printf("%s EXISTED\n", entityTypeTable.TableName)
-	}
+	// if !client.SearchTable(entityTypeTable.TableName) {
+	// 	fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", entityTypeTable.TableName)
+	// 	entityTypeTable.CreateTable()
+	// } else {
+	// 	fmt.Printf("%s EXISTED\n", entityTypeTable.TableName)
+	// }
 
-	// Lấy tất cả Entity Type
-	rows, err = entityTypeTable.GetAll()
-	if err != nil {
-		log.Fatal(err)
-	}
-	for _, row := range rows {
-		fmt.Println(row)
-	}
-	////////////////////////////////////////////////////////////////////////////////////
-	// Tạo bảng RelationshipTypes
-	relationshipTypeTable := tables.NewRelationshipTypesTable(client)
+	// // Lấy tất cả Entity Type
+	// rows, err = entityTypeTable.GetAll()
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
+	// for _, row := range rows {
+	// 	fmt.Println(row)
+	// }
+	// ////////////////////////////////////////////////////////////////////////////////////
+	// // Tạo bảng RelationshipTypes
+	// relationshipTypeTable := tables.NewRelationshipTypesTable(client)
 
-	if !client.SearchTable(relationshipTypeTable.TableName) {
-		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", relationshipTypeTable.TableName)
-		relationshipTypeTable.CreateTable()
-	} else {
-		fmt.Printf("%s EXISTED\n", relationshipTypeTable.TableName)
-	}
+	// if !client.SearchTable(relationshipTypeTable.TableName) {
+	// 	fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", relationshipTypeTable.TableName)
+	// 	relationshipTypeTable.CreateTable()
+	// } else {
+	// 	fmt.Printf("%s EXISTED\n", relationshipTypeTable.TableName)
+	// }
 
-	// Lấy tất cả RelationshipTypes
-	rows, err = relationshipTypeTable.GetAll()
-	if err != nil {
-		log.Fatal(err)
-	}
-	for _, row := range rows {
-		fmt.Println(row)
-	}
+	// // Lấy tất cả RelationshipTypes
+	// rows, err = relationshipTypeTable.GetAll()
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
+	// for _, row := range rows {
+	// 	fmt.Println(row)
+	// }
 	////////////////////////////////////////////////////////////////////////////////////
 	// Tạo bảng Entities
 	entitiesTable := tables.NewEntitiesTable(client)
@@ -85,7 +86,7 @@ func main() {
 	}
 
 	// Lấy tất cả Entities
-	rows, err = entitiesTable.GetAll()
+	rows, err := entitiesTable.GetAll()
 	if err != nil {
 		log.Fatal(err)
 	}

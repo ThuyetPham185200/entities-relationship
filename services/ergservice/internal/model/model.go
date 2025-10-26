@@ -4,7 +4,6 @@ package model
 type GetEntitiesResponse struct {
 	EntityID         string `json:"entity_id"`
 	Name             string `json:"name"`
-	EntityType       string `json:"entity_type"`
 	ShortDescription string `json:"short_description"`
 	RefLink          string `json:"ref_link"`
 	CreatedAt        string `json:"created_at,omitempty"`
@@ -16,7 +15,6 @@ type GetRelationshipsResponse struct {
 	RelID            string `json:"rel_id"`
 	EntitySrc        string `json:"entity_src"`
 	EntityDst        string `json:"entity_dst"`
-	RelType          string `json:"rel_type"`
 	ShortDescription string `json:"short_description"`
 	RefLink          string `json:"ref_link"`
 	CreatedAt        string `json:"created_at,omitempty"`

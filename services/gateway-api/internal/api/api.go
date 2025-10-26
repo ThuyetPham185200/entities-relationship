@@ -23,7 +23,7 @@ type ServiceGroup struct {
 var SPService = ServiceGroup{
 	Name: "SPService",
 	IP:   "localhost",
-	Port: 9090,
+	Port: 9094,
 	Endpoints: []Endpoint{
 		{
 			Name:        "SRPSearch",
@@ -39,7 +39,7 @@ var SPService = ServiceGroup{
 var SearchService = ServiceGroup{
 	Name: "SearchService",
 	IP:   "localhost",
-	Port: 9091,
+	Port: 9095,
 	Endpoints: []Endpoint{
 		{
 			Name:        "SearchEntity",

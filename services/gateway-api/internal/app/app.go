@@ -213,6 +213,7 @@ func (a *App) process(req model.RawRequestData) {
 func (a *App) routeToInternalService(req model.RawRequestData, requestID string, start time.Time) model.GatewayResult {
 	// Lấy targetURL từ topic
 	targetURL := a.getTargetURL(req)
+	fmt.Printf("[GatwatAPI] routing to : %s\n", targetURL)
 	if targetURL == "" {
 		return a.normalizedError(requestID, http.StatusBadGateway, "NO_ROUTE", "No internal service for topic "+req.Topic, time.Since(start))
 	}

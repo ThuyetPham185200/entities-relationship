@@ -10,6 +10,7 @@ import (
 	dbclient "ergservice/internal/infra/postgresclient"
 	"ergservice/internal/infra/store"
 	"log"
+	"time"
 
 	"google.golang.org/grpc"
 )
@@ -27,25 +28,37 @@ func NewSRGServiceApp() *App {
 }
 
 func (a *App) Start() {
-	if err := a.grpcserser.Start(); err != nil {
-		log.Fatalf("❌ Failed to start: %v", err)
+	if err := a.cdcmanager.Open(); err != nil {
+		log.Fatalf("[SRGServiceApp] Failed to start: %v", err)
 		return
 	}
 
-	if err := a.cdcmanager.Open(); err != nil {
-		log.Fatalf("❌ Failed to start: %v", err)
+	time.Sleep(2 * time.Second)
+	if err := a.erggrpcapi.Open(); err != nil {
+		log.Fatalf("[SRGServiceApp] Failed to start: %v", err)
+		return
+	}
+
+	time.Sleep(1 * time.Second)
+	if err := a.grpcserser.Start(); err != nil {
+		log.Fatalf("[SRGServiceApp] Failed to start: %v", err)
 		return
 	}
 }
 
 func (a *App) Stop() {
+	if err := a.erggrpcapi.Close(); err != nil {
+		log.Fatalf("[SRGServiceApp] Failed to close: %v", err)
+		return
+	}
+
 	if err := a.grpcserser.Stop(); err != nil {
-		log.Printf("⚠️ Error stopping server: %v", err)
+		log.Printf("[SRGServiceApp] Error stopping server: %v", err)
 	}
 	if err := a.cdcmanager.Close(); err != nil {
-		log.Printf("⚠️ Error stopping server: %v", err)
+		log.Printf("[SRGServiceApp] Error stopping server: %v", err)
 	}
-	log.Println("✅ Server stopped gracefully")
+	log.Println("[SRGServiceApp] Server stopped gracefully")
 }
 
 // ///////////////////////////////////////////////////////////////////////////////////////
@@ -57,7 +70,26 @@ func (a *App) init() {
 		Password: "123456a@",  // password
 		DBname:   "mydb",      // db
 	}
-	ergstore := store.NewERGStore(dbcfg)
+
+	consCfgr := kafkaclient.KafkaConfig{
+		BootstrapServers: "localhost:19092",
+		Topic:            "pairs",
+		ExtraConfig: map[string]string{
+			"group.id":          "group-1",
+			"auto.offset.reset": "latest",
+		},
+	}
+
+	consCfge := kafkaclient.KafkaConfig{
+		BootstrapServers: "localhost:19092",
+		Topic:            "titles",
+		ExtraConfig: map[string]string{
+			"group.id":          "group-1",
+			"auto.offset.reset": "latest",
+		},
+	}
+
+	ergstore := store.NewERGStore(dbcfg, consCfgr, consCfge)
 	a.erggrpcapi = api.NewERGGrpcAPI(ergstore)
 	a.grpcserser = server.NewGRPCServer(
 		":50051",
