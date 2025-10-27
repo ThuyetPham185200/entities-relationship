@@ -1,6 +1,7 @@
 package redisclient
 
 import (
+	"context"
 	"encoding/json"
 )
 
@@ -56,4 +57,10 @@ func (r *RedisClient) ExistsKey(key string) (bool, error) {
 // HExists - kiểm tra field có tồn tại trong hash không
 func (r *RedisClient) HExists(key, field string) (bool, error) {
 	return r.client.HExists(ctx, key, field).Result()
+}
+
+func (r *RedisClient) HDel(key string, fields ...string) (int64, error) {
+	ctx := context.Background()
+	deleted, err := r.client.HDel(ctx, key, fields...).Result()
+	return deleted, err
 }

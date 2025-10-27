@@ -3,6 +3,7 @@ package ergserviceclient
 import (
 	"context"
 	"fmt"
+	"io"
 	"spservice/internal/core/ergserviceclient/grpcerg/pb"
 	"sync"
 	"time"
@@ -30,12 +31,12 @@ func (c *ERGGRPCClient) Start() error {
 	defer c.mu.Unlock()
 
 	if c.conn != nil {
-		return fmt.Errorf("client already started")
+		return fmt.Errorf("[ERGGRPCClient] client already started")
 	}
 
 	conn, err := grpc.Dial(c.address, grpc.WithInsecure())
 	if err != nil {
-		return fmt.Errorf("failed to connect to ERGService: %w", err)
+		return fmt.Errorf("[ERGGRPCClient] failed to connect to ERGService: %w", err)
 	}
 
 	c.conn = conn
@@ -49,7 +50,7 @@ func (c *ERGGRPCClient) Stop() error {
 	defer c.mu.Unlock()
 
 	if c.conn == nil {
-		return fmt.Errorf("client not started")
+		return fmt.Errorf("[ERGGRPCClient] client not started")
 	}
 
 	err := c.conn.Close()
@@ -61,51 +62,75 @@ func (c *ERGGRPCClient) Stop() error {
 // Restart reconnects to ERGService
 func (c *ERGGRPCClient) Restart() error {
 	if err := c.Stop(); err != nil {
-		fmt.Println("warning: stop failed, continuing restart:", err)
+		fmt.Println("[ERGGRPCClient] warning: stop failed, continuing restart:", err)
 	}
 	return c.Start()
 }
 
-// GetEntitiesDetails fetches details for multiple entities.
+// GetEntitiesDetails fetches details for multiple entities via server streaming.
 func (c *ERGGRPCClient) GetEntitiesDetails(ctx context.Context, ids []string) ([]*pb.EntityInfo, error) {
 	c.mu.Lock()
 	client := c.client
 	c.mu.Unlock()
 
 	if client == nil {
-		return nil, fmt.Errorf("client not started")
+		return nil, fmt.Errorf("[ERGGRPCClient] client not started")
 	}
 
 	req := &pb.GetEntitiesRequest{Ids: ids}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	resp, err := client.GetEntitiesDetails(ctx, req)
+	stream, err := client.GetEntitiesDetails(ctx, req)
 	if err != nil {
-		return nil, fmt.Errorf("GetEntitiesDetails failed: %w", err)
+		return nil, fmt.Errorf("[ERGGRPCClient] GetEntitiesDetails failed: %w", err)
 	}
 
-	return resp.Entities, nil
+	var entities []*pb.EntityInfo
+	for {
+		entity, err := stream.Recv()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("[ERGGRPCClient] stream.Recv failed: %w", err)
+		}
+		entities = append(entities, entity)
+	}
+
+	return entities, nil
 }
 
-// GetRelationshipsDetails fetches details for multiple relationships.
+// GetRelationshipsDetails fetches details for multiple relationships via server streaming.
 func (c *ERGGRPCClient) GetRelationshipsDetails(ctx context.Context, pairs []*pb.Pair) ([]*pb.RelationshipInfo, error) {
 	c.mu.Lock()
 	client := c.client
 	c.mu.Unlock()
 
 	if client == nil {
-		return nil, fmt.Errorf("client not started")
+		return nil, fmt.Errorf("[ERGGRPCClient] client not started")
 	}
 
 	req := &pb.GetRelationshipsRequest{Ids: pairs}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	resp, err := client.GetRelationshipsDetails(ctx, req)
+	stream, err := client.GetRelationshipsDetails(ctx, req)
 	if err != nil {
-		return nil, fmt.Errorf("GetRelationshipsDetails failed: %w", err)
+		return nil, fmt.Errorf("[ERGGRPCClient] GetRelationshipsDetails failed: %w", err)
 	}
 
-	return resp.Relationships, nil
+	var relationships []*pb.RelationshipInfo
+	for {
+		info, err := stream.Recv()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("[ERGGRPCClient] stream.Recv failed: %w", err)
+		}
+		relationships = append(relationships, info)
+	}
+
+	return relationships, nil
 }

@@ -41,7 +41,7 @@ func (a *App) init() {
 			Topic:            "relationships",
 			ExtraConfig: map[string]string{
 				"group.id":          "group-1",
-				"auto.offset.reset": "lastest",
+				"auto.offset.reset": "latest",
 			},
 		},
 		&kafkaclient.KafkaConfig{
