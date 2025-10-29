@@ -1,0 +1,4 @@
+.vscode/
+# Ignore Bleve index files
+/services/searchservice/cmd/data/entity_index/store/*.zap
+/services/searchservice/cmd/data/entity_index/store/root.bolt

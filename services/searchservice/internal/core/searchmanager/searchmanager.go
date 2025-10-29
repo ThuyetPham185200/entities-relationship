@@ -33,6 +33,9 @@ func NewSearchManger(cfetcon kafkaclient.KafkaConfig, indexPath string) *SearchM
 }
 
 func (s *SearchManger) Open() error {
+	if err := s.etconsumer.Open(); err != nil {
+		return err
+	}
 	return s.Start()
 }
 
@@ -40,7 +43,9 @@ func (s *SearchManger) Close() error {
 	if err := s.Stop(); err != nil {
 		return err
 	}
-
+	if err := s.etconsumer.Close(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -91,21 +96,21 @@ func (s *SearchManger) handleEvent(e *model.DBEvent) {
 	switch e.CMD {
 	case "INSERT":
 		// Add both directions if needed
-		err = s.searchengine.IndexEntity(ent.ID, ent.Name)
+		err = s.searchengine.IndexEntity(ent.EntityID, ent.Name)
 		if err != nil {
-			log.Printf("[SearchManger] Failed to insert for %s , %s: %v\n", ent.ID, ent.Name, err)
+			log.Printf("[SearchManger] Failed to insert for %s , %s: %v\n", ent.EntityID, ent.Name, err)
 			return
 		}
-		log.Printf("[SearchManger] INSERT  for %s , %s\n", ent.ID, ent.Name)
+		log.Printf("[SearchManger] INSERT  for %s , %s\n", ent.EntityID, ent.Name)
 
 	case "DELETE":
 		// Update Redis
-		err = s.searchengine.DeleteEntity(ent.ID)
+		err = s.searchengine.DeleteEntity(ent.EntityID)
 		if err != nil {
-			log.Printf("[SearchManger] Failed to delete %s: %v\n", ent.ID, err)
+			log.Printf("[SearchManger] Failed to delete %s: %v\n", ent.EntityID, err)
 			return
 		}
-		log.Printf("[SearchManger] DELETE Entity: %s \n", ent.ID)
+		log.Printf("[SearchManger] DELETE Entity: %s \n", ent.EntityID)
 	default:
 		log.Printf("[ERGrSearchMangerap] Unknown CMD: %s\n", e.CMD)
 	}

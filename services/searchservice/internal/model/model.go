@@ -8,6 +8,6 @@ type DBEvent struct {
 }
 
 type Entity struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	EntityID string `json:"entity_id"`
+	Name     string `json:"name"`
 }

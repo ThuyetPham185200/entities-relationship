@@ -43,10 +43,12 @@ func (s *SearchEngine) Search(keyword string, size int) ([]map[string]interface{
 	if keyword == "" {
 		return nil, nil
 	}
-
 	query := bleve.NewQueryStringQuery(fmt.Sprintf("name:%s*", keyword)) // prefix search
 	searchRequest := bleve.NewSearchRequestOptions(query, size, 0, false)
 	searchResult, err := s.index.Search(searchRequest)
+
+	fmt.Println(searchResult.Hits, size)
+
 	if err != nil {
 		return nil, err
 	}
