@@ -52,7 +52,7 @@ func (a *App) init() {
 			"auto.offset.reset": "latest",
 		},
 	}
-	searchmanager := searchmanager.NewSearchManger(kfcfg, "./data/entity_index")
+	searchmanager := searchmanager.NewSearchManger(kfcfg)
 	router := mux.NewRouter()
 	api := api.NewSearchAPI(searchmanager)
 	api.RegisterRoute(router)

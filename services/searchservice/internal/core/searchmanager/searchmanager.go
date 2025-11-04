@@ -6,6 +6,7 @@ import (
 	"log"
 	"searchservice/internal/core/kafkaclient"
 	"searchservice/internal/core/searchengine"
+	"searchservice/internal/core/searchengine/trie"
 	"searchservice/internal/core/searchmanager/processor"
 	"searchservice/internal/model"
 	"time"
@@ -17,10 +18,10 @@ type SearchManger struct {
 	searchengine *searchengine.SearchEngine
 }
 
-func NewSearchManger(cfetcon kafkaclient.KafkaConfig, indexPath string) *SearchManger {
+func NewSearchManger(cfetcon kafkaclient.KafkaConfig) *SearchManger {
 	etc := &kafkaclient.KafkaConsumer{}
 	etc.Init(cfetcon)
-	seng, err := searchengine.NewSearchEngine(indexPath)
+	seng, err := searchengine.NewSearchEngine()
 	if err != nil {
 		fmt.Printf("[SearchManger] Faile to create search engine %v\n", err)
 	}
@@ -49,7 +50,7 @@ func (s *SearchManger) Close() error {
 	return nil
 }
 
-func (s *SearchManger) Search(keyword string, size int) ([]map[string]interface{}, error) {
+func (s *SearchManger) Search(keyword string, size int) ([]trie.WordWithID, error) {
 	return s.searchengine.Search(keyword, size)
 }
 
@@ -96,21 +97,17 @@ func (s *SearchManger) handleEvent(e *model.DBEvent) {
 	switch e.CMD {
 	case "INSERT":
 		// Add both directions if needed
-		err = s.searchengine.IndexEntity(ent.EntityID, ent.Name)
-		if err != nil {
-			log.Printf("[SearchManger] Failed to insert for %s , %s: %v\n", ent.EntityID, ent.Name, err)
-			return
-		}
+		s.searchengine.IndexEntity(ent.EntityID, ent.Name)
 		log.Printf("[SearchManger] INSERT  for %s , %s\n", ent.EntityID, ent.Name)
 
 	case "DELETE":
 		// Update Redis
-		err = s.searchengine.DeleteEntity(ent.EntityID)
-		if err != nil {
-			log.Printf("[SearchManger] Failed to delete %s: %v\n", ent.EntityID, err)
+		ok := s.searchengine.DeleteEntity(ent.Name)
+		if !ok {
+			log.Printf("[SearchManger] Failed to delete %s: %v\n", ent.Name, err)
 			return
 		}
-		log.Printf("[SearchManger] DELETE Entity: %s \n", ent.EntityID)
+		log.Printf("[SearchManger] DELETE Entity: %s \n", ent.Name)
 	default:
 		log.Printf("[ERGrSearchMangerap] Unknown CMD: %s\n", e.CMD)
 	}

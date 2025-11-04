@@ -3,13 +3,14 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"searchservice/internal/core/searchengine/trie"
 	"strconv"
 
 	"github.com/gorilla/mux"
 )
 
 type SearchManger interface {
-	Search(keyword string, size int) ([]map[string]interface{}, error)
+	Search(keyword string, size int) ([]trie.WordWithID, error)
 }
 
 type SearchAPI struct {
