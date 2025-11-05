@@ -28,7 +28,7 @@ func NewTrie() *Trie {
 
 // WordWithID represents a search result (word + id)
 type WordWithID struct {
-	Word string `json:"word"`
+	Word string `json:"name"`
 	ID   string `json:"id"`
 }
 
