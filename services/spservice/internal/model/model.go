@@ -17,7 +17,7 @@ const (
 type SPEvent struct {
 	RequestID string      `json:"request_id"`
 	Type      SPEventType `json:"type"` // "log" or "result"
-
+	PathIndex int32       `json:"pathidx"`
 	// Log event
 	Message string `json:"message,omitempty"`
 

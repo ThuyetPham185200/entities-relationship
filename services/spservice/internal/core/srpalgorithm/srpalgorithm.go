@@ -48,3 +48,8 @@ func (m *SRPAlgorithmManager) GetStrategy() algorithms.GraphAlgo {
 func (m *SRPAlgorithmManager) ShortestPath(start, end string) ([]string, error) {
 	return m.GetStrategy().ShortestPath(start, end)
 }
+
+// AllPaths runs synchronously using current strategy
+func (m *SRPAlgorithmManager) AllPaths(start, end string) ([][]string, error) {
+	return m.GetStrategy().AllPaths(start, end)
+}

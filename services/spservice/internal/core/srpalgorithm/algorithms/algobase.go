@@ -7,6 +7,8 @@ type GraphAlgo interface {
 	// ShortestPath finds the shortest path between two entities
 	ShortestPath(start, end string) ([]string, error)
 
+	AllPaths(start, end string) ([][]string, error)
+
 	// ExistsPath checks if there is any path between two entities
 	ExistsPath(start, end string) (bool, error)
 

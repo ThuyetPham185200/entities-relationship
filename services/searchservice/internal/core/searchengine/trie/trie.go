@@ -33,19 +33,14 @@ func NewTrie() *Trie {
 	}
 }
 
-// WordWithID represents a search result (word + id)
 type WordWithID struct {
 	Word string `json:"name"`
 	ID   string `json:"id"`
 }
 
-// ---------- Normalize helper ----------
-// and replaces special characters like đ → d, Đ → d.
 func normalizeText(s string) string {
-	// Chuẩn hóa Unicode để tách dấu (NFD)
 	s = norm.NFD.String(s)
 
-	// Bảng thay thế thủ công cho các ký tự đặc biệt
 	replacements := map[rune]rune{
 		'đ': 'd', 'Đ': 'd',
 		'ă': 'a', 'Ă': 'a',
@@ -76,11 +71,9 @@ func normalizeText(s string) string {
 
 	var result []rune
 	for _, r := range s {
-		// Bỏ các dấu kết hợp (Mn)
 		if unicode.In(r, unicode.Mn) {
 			continue
 		}
-		// Nếu có trong bảng thay thế thì dùng giá trị thay thế
 		if rep, ok := replacements[r]; ok {
 			r = rep
 		} else {
@@ -92,7 +85,6 @@ func normalizeText(s string) string {
 	return strings.TrimSpace(string(result))
 }
 
-// ---------- Insert ----------
 func (t *Trie) InsertWord(id string, w string) {
 	normWord := normalizeText(w)
 	curr := t.head
@@ -107,7 +99,6 @@ func (t *Trie) InsertWord(id string, w string) {
 	curr.ID = id
 }
 
-// ---------- Delete ----------
 func (t *Trie) DeleteWord(w string) bool {
 	normWord := normalizeText(w)
 	return t.delete(t.head, []rune(normWord), 0)
@@ -142,7 +133,6 @@ func (t *Trie) delete(node *TrieNode, w []rune, depth int) bool {
 	return len(node.Children) == 0 && !node.IsEnd
 }
 
-// ---------- Search ----------
 func (t *Trie) Search(prefix string) []WordWithID {
 	normPrefix := normalizeText(prefix)
 	curr := t.head

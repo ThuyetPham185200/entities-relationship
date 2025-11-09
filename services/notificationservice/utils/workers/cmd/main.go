@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"spservice/utils/workers"
-	tasks "spservice/utils/workers/task"
+	"notificationservice/utils/workers"
+	tasks "notificationservice/utils/workers/task"
 	"strconv"
 	"time"
 )

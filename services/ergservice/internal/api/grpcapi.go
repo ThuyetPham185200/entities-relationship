@@ -1,8 +1,10 @@
 package api
 
 import (
+	"database/sql"
 	pb "ergservice/internal/api/grpcerg/pb"
 	"ergservice/internal/infra/store"
+	"fmt"
 )
 
 type ERGGrpcAPI struct {
@@ -23,17 +25,22 @@ func (s *ERGGrpcAPI) Close() error {
 }
 
 func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ERGService_GetEntitiesDetailsServer) error {
+	fmt.Printf("[ERGGrpcAPI] GetEntitiesDetails Received: ")
+	fmt.Println(req.Ids)
 	for _, id := range req.Ids {
 		entity, err := s.store.GetEntityByID(id)
 		if err != nil {
+			fmt.Println(err)
 			continue
 		}
+
 		resp := &pb.EntityInfo{
 			Name:             entity.Name,
 			EntityType:       "",
-			ShortDescription: entity.ShortDescription,
-			RefLink:          entity.RefLink,
+			ShortDescription: nullToString(entity.ShortDescription),
+			RefLink:          nullToString(entity.RefLink),
 		}
+
 		if err := stream.Send(resp); err != nil {
 			return err
 		}
@@ -42,21 +49,33 @@ func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ER
 }
 
 func (s *ERGGrpcAPI) GetRelationshipsDetails(req *pb.GetRelationshipsRequest, stream pb.ERGService_GetRelationshipsDetailsServer) error {
+	fmt.Printf("[ERGGrpcAPI] GetRelationshipsDetails Received: ")
+	fmt.Println(req.Ids)
 	for _, pair := range req.Ids {
 		rel, err := s.store.GetRelationship(pair.EntitySrc, pair.EntityDst)
 		if err != nil {
+			fmt.Println(err)
 			continue
 		}
+
 		resp := &pb.RelationshipInfo{
 			EntitySrc:        rel.EntitySrc,
 			EntityDst:        rel.EntityDst,
 			RelationshipType: "",
-			ShortDescription: rel.ShortDescription,
-			RefLink:          rel.RefLink,
+			ShortDescription: nullToString(rel.ShortDescription),
+			RefLink:          nullToString(rel.RefLink),
 		}
+
 		if err := stream.Send(resp); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func nullToString(ns sql.NullString) string {
+	if ns.Valid {
+		return ns.String
+	}
+	return ""
 }

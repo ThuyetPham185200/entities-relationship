@@ -25,13 +25,15 @@ type WSClientWorker struct {
 
 func NewWSClientWorker(spmap *safecontainer.SafeMap, wsmap *safecontainer.SafeMap,
 	wss *websockets.WebSocketServer, WSCUpgradedInfosQ chan *websockets.WSClientInfo, wkp *workers.WorkerPool) *WSClientWorker {
-	return &WSClientWorker{
+	s := &WSClientWorker{
 		SPEventMap:       spmap,
 		WSClientMap:      wsmap,
 		WSServer:         wss,
 		WSCUpgradedInfos: WSCUpgradedInfosQ,
 		workerPool:       wkp,
 	}
+	s.Init(s)
+	return s
 }
 
 func (sp *WSClientWorker) RunningTask() error {

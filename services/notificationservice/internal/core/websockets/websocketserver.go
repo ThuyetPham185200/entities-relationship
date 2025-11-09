@@ -24,6 +24,7 @@ func NewWSClientInfo(addr string, con *websocket.Conn, url *url.URL) *WSClientIn
 	return &WSClientInfo{
 		Addr: addr,
 		conn: con,
+		URL:  url,
 	}
 }
 
@@ -111,9 +112,10 @@ func (s *WebSocketServer) OnNewConnection(handler MessageHandler) {
 }
 
 func (s *WebSocketServer) handleUpgrade(w http.ResponseWriter, r *http.Request) {
+	println("asdsdjsdjsd")
 	ws, err := s.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		fmt.Println("Upgrade error:", err)
+		fmt.Println("[WebSocketServer] Upgrade error:", err)
 		return
 	}
 

@@ -2,7 +2,7 @@ package workers
 
 import (
 	"notificationservice/utils/workers/processor"
-	tasks "spservice/utils/workers/task"
+	tasks "notificationservice/utils/workers/task"
 	"time"
 )
 

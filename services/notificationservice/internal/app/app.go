@@ -48,12 +48,12 @@ func (a *App) init() {
 	)
 
 	a.SPEventsHandler = speventshandler.NewSPEventHandler(
-		&kafkaclient.KafkaConfig{
+		kafkaclient.KafkaConfig{
 			BootstrapServers: "localhost:19092",
 			Topic:            "spevents-topic",
 			ExtraConfig: map[string]string{
 				"group.id":          "group-1",
-				"auto.offset.reset": "earliest",
+				"auto.offset.reset": "latest",
 			},
 		},
 		a.WSClientsHandler.SPEventMap,

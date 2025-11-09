@@ -43,6 +43,9 @@ func NewTaskQueue(cap int) *TaskQueue {
 		Tasks:    make(chan *Task, cap),
 	}
 }
+func (q *TaskQueue) Size() int {
+	return len(q.Tasks)
+}
 
 func (q *TaskQueue) Push(t *Task) bool {
 	select {

@@ -1,24 +1,24 @@
 package model
 
-// GetEntitiesResponse represents detailed information of an entity.
-type GetEntitiesResponse struct {
-	EntityID         string `json:"entity_id"`
-	Name             string `json:"name"`
-	ShortDescription string `json:"short_description"`
-	RefLink          string `json:"ref_link"`
-	CreatedAt        string `json:"created_at,omitempty"`
-	UpdatedAt        string `json:"updated_at,omitempty"`
+import "database/sql"
+
+type GetRelationshipsResponse struct {
+	RelID            string         `json:"rel_id"`
+	EntitySrc        string         `json:"entity_src"`
+	EntityDst        string         `json:"entity_dst"`
+	ShortDescription sql.NullString `json:"short_description"`
+	RefLink          sql.NullString `json:"ref_link"`
+	CreatedAt        sql.NullString `json:"created_at,omitempty"`
+	UpdatedAt        sql.NullString `json:"updated_at,omitempty"`
 }
 
-// GetRelationshipsResponse represents information of a relationship between two entities.
-type GetRelationshipsResponse struct {
-	RelID            string `json:"rel_id"`
-	EntitySrc        string `json:"entity_src"`
-	EntityDst        string `json:"entity_dst"`
-	ShortDescription string `json:"short_description"`
-	RefLink          string `json:"ref_link"`
-	CreatedAt        string `json:"created_at,omitempty"`
-	UpdatedAt        string `json:"updated_at,omitempty"`
+type GetEntitiesResponse struct {
+	EntityID         string         `json:"entity_id"`
+	Name             string         `json:"name"`
+	ShortDescription sql.NullString `json:"short_description"`
+	RefLink          sql.NullString `json:"ref_link"`
+	CreatedAt        sql.NullString `json:"created_at,omitempty"`
+	UpdatedAt        sql.NullString `json:"updated_at,omitempty"`
 }
 
 type DBEvent struct {
