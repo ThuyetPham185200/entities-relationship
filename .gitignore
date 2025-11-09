@@ -14,6 +14,12 @@
 *.out
 *.o
 
+# --- Custom rules for Go services ---
+
+# Ignore compiled binaries inside cmd folders (keep .go source files)
+services/**/cmd/*
+!services/**/cmd/*.go
+
 # Build directories
 /bin/
 /build/
