@@ -1,4 +1,37 @@
-.vscode/
 # Ignore Bleve index files
 /services/searchservice/cmd/data/entity_index/store/*.zap
 /services/searchservice/cmd/data/entity_index/store/root.bolt
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+
+# Go build output (executables)
+*.out
+*.o
+
+# Build directories
+/bin/
+/build/
+/dist/
+/out/
+
+# Dependency directories (if using vendoring)
+vendor/
+
+# IDE/editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Coverage and test output
+coverage.out
+*.coverprofile
