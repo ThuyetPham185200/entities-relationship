@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"os"
 	"searchservice/internal/api"
 	"searchservice/internal/core/http-server/server"
 	"searchservice/internal/core/kafkaclient"
@@ -44,19 +45,36 @@ func (a *App) Stop() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////
 func (a *App) init() {
+	// ----------------- Kafka -----------------
 	kfcfg := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
-		Topic:            "entities",
+		BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
+		Topic:            getEnv("KAFKA_TOPIC_ENTITIES", "entities"),
 		ExtraConfig: map[string]string{
-			"group.id":          "group-1",
-			"auto.offset.reset": "latest",
+			"group.id":          getEnv("KAFKA_GROUP", "group-1"),
+			"auto.offset.reset": getEnv("KAFKA_AUTO_OFFSET", "latest"),
 		},
 	}
-	searchmanager := searchmanager.NewSearchManger(kfcfg, "../internal/infra/sqlite/data/entities.db")
+
+	// ----------------- Search Manager -----------------
+	sqlitePath := getEnv("SQLITE_PATH", "/data/entities.db") // path inside container
+	searchmanager := searchmanager.NewSearchManger(kfcfg, sqlitePath)
+
+	// ----------------- Router & API -----------------
 	router := mux.NewRouter()
 	api := api.NewSearchAPI(searchmanager)
 	api.RegisterRoute(router)
 	a.api = api
 	a.searchmanager = searchmanager
-	a.httpserver = server.NewHttpServer("localhost:9010", router)
+
+	// ----------------- HTTP Server -----------------
+	httpPort := getEnv("SEARCH_HTTP_PORT", "9010")
+	a.httpserver = server.NewHttpServer(":"+httpPort, router)
+}
+
+// ----------------- Helper function -----------------
+func getEnv(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
 }

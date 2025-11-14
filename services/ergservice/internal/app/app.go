@@ -10,6 +10,7 @@ import (
 	dbclient "ergservice/internal/infra/postgresclient"
 	"ergservice/internal/infra/store"
 	"log"
+	"os"
 	"time"
 
 	"google.golang.org/grpc"
@@ -63,60 +64,79 @@ func (a *App) Stop() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////
 func (a *App) init() {
+	// ----------------- Postgres -----------------
 	dbcfg := dbclient.PostGresConfig{
-		Host:     "localhost", // IP
-		Port:     "5432",      // Port
-		User:     "taopq",     // user_name
-		Password: "123456a@",  // password
-		DBname:   "mydb",      // db
+		Host:     getEnv("POSTGRES_HOST", "postgres"),
+		Port:     getEnv("POSTGRES_PORT", "5432"),
+		User:     getEnv("POSTGRES_USER", "erduser"),
+		Password: getEnv("POSTGRES_PASSWORD", "erdp@ss"),
+		DBname:   getEnv("POSTGRES_DB", "erddb"),
 	}
 
+	// ----------------- Kafka -----------------
 	consCfgr := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
-		Topic:            "pairs",
+		BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
+		Topic:            getEnv("KAFKA_TOPIC_PAIRS", "pairs"),
 		ExtraConfig: map[string]string{
-			"group.id":          "group-1",
-			"auto.offset.reset": "latest",
+			"group.id":          getEnv("KAFKA_GROUP", "group-1"),
+			"auto.offset.reset": getEnv("KAFKA_AUTO_OFFSET", "latest"),
 		},
 	}
 
 	consCfge := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
-		Topic:            "titles",
+		BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
+		Topic:            getEnv("KAFKA_TOPIC_TITLES", "titles"),
 		ExtraConfig: map[string]string{
-			"group.id":          "group-1",
-			"auto.offset.reset": "latest",
+			"group.id":          getEnv("KAFKA_GROUP", "group-1"),
+			"auto.offset.reset": getEnv("KAFKA_AUTO_OFFSET", "latest"),
 		},
 	}
 
+	// ----------------- ERG Store & gRPC -----------------
 	ergstore := store.NewERGStore(dbcfg, consCfgr, consCfge)
 	a.erggrpcapi = api.NewERGGrpcAPI(ergstore)
+
+	grpcPort := getEnv("GRPC_PORT", "50051")
 	a.grpcserser = server.NewGRPCServer(
-		":50051",
+		":"+grpcPort, // bind all interfaces
 		func(s *grpc.Server) {
 			pb.RegisterERGServiceServer(s, a.erggrpcapi)
 		},
 	)
 
-	// cdc
+	// ----------------- CDC -----------------
 	cdccfg := &cdc.CDCConfig{
-		Replicator:       "replicator",
-		Psw:              "123456a@",
-		Address:          "localhost:5432",
-		DB:               "mydb",
-		Replication_slot: "mydb_slot",
-		OutputPlugin:     "pgoutput",
-		Publication:      "mydb_pub",
+		Replicator:       getEnv("CDC_REPLICATOR", "replicator"),
+		Psw:              getEnv("CDC_PASSWORD", "erdp@ss"),
+		Address:          getEnv("POSTGRES_HOST", "postgres") + ":" + getEnv("POSTGRES_PORT", "5432"),
+		DB:               getEnv("POSTGRES_DB", "erddb"),
+		Replication_slot: getEnv("CDC_SLOT", "mydb_slot"),
+		OutputPlugin:     getEnv("CDC_PLUGIN", "pgoutput"),
+		Publication:      getEnv("CDC_PUBLICATION", "mydb_pub"),
 	}
+
 	cfgrelpro := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
+		BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 		Topic:            ergstore.RelationshipsTable.TableName,
 	}
 	cfgentpro := kafkaclient.KafkaConfig{
-		BootstrapServers: "localhost:19092",
+		BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 		Topic:            ergstore.EntitiesTable.TableName,
 	}
-	a.cdcmanager = cdcmanager.NewCDCManager(cdccfg, cfgrelpro,
-		cfgentpro, ergstore.RelationshipsTable.TableName,
-		ergstore.EntitiesTable.TableName)
+
+	a.cdcmanager = cdcmanager.NewCDCManager(
+		cdccfg,
+		cfgrelpro,
+		cfgentpro,
+		ergstore.RelationshipsTable.TableName,
+		ergstore.EntitiesTable.TableName,
+	)
+}
+
+// ----------------- Helper function -----------------
+func getEnv(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
 }

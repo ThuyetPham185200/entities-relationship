@@ -1,0 +1,137 @@
+
+services:
+  # -------------------- Redis --------------------
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  # -------------------- Postgres --------------------
+  postgres:
+    image: postgres:15
+    container_name: erd-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: erduser
+      POSTGRES_PASSWORD: erdp@ss
+      POSTGRES_DB: erddb
+    ports:
+      - "5432:5432"
+    volumes:
+      - erd-postgres-data:/var/lib/postgresql/data
+
+  # -------------------- Kafka / Zookeeper --------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - kafka-net
+
+  broker:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: broker
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "19092:19092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092,PLAINTEXT_HOST://localhost:19092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:19092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - kafka-net
+
+  # -------------------- Your Go Services --------------------
+  # auth-service:
+  #   build:
+  #     context: ./services/auth-service
+  #   ports:
+  #     - "8081:8081"
+  #   depends_on:
+  #     - redis
+  #     - postgres
+  #     - broker
+
+  ergservice:
+    build:
+      context: ./services/ergservice
+    platform: linux/amd64
+    ports:
+      - "${GRPC_PORT}:${GRPC_PORT}"
+    depends_on:
+      - redis
+      - postgres
+      - broker
+    env_file:
+      - .env
+
+  # gateway-api:
+  #   build:
+  #     context: ./services/gateway-api
+  #   ports:
+  #     - "8083:8083"
+  #   depends_on:
+  #     - redis
+  #     - postgres
+  #     - broker
+
+  # notificationservice:
+  #   build:
+  #     context: ./services/notificationservice
+  #   ports:
+  #     - "8084:8084"
+  #   depends_on:
+  #     - redis
+  #     - postgres
+  #     - broker
+
+  searchservice:
+    build:
+      context: ./services/searchservice
+    platform: linux/amd64
+    ports:
+      - "9010:9010"
+    depends_on:
+      - redis
+      - postgres
+      - broker
+    env_file:
+      - .env
+
+  # spservice:
+  #   build:
+  #     context: ./services/spservice
+  #   ports:
+  #     - "8086:8086"
+  #   depends_on:
+  #     - redis
+  #     - postgres
+  #     - broker
+
+  # user-service:
+  #   build:
+  #     context: ./services/user-service
+  #   ports:
+  #     - "8087:8087"
+  #   depends_on:
+  #     - redis
+  #     - postgres
+  #     - broker
+
+# -------------------- Volumes --------------------
+volumes:
+  erd-postgres-data:
+
+# -------------------- Networks --------------------
+networks:
+  kafka-net:
+    driver: bridge
