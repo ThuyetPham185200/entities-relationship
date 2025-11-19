@@ -21,7 +21,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - erd-postgres-data:/var/lib/postgresql/data
+      - ./data/postgres:/var/lib/postgresql/data
       - ./docker/postgres-init:/docker-entrypoint-initdb.d
     command: postgres -c wal_level=logical -c max_wal_senders=5 -c max_replication_slots=5
     healthcheck:
@@ -31,6 +31,16 @@ services:
       retries: 5
     networks:
       - kafka-net
+  # -------------------- SQLite Init --------------------
+  sqlite:
+    image: alpine:latest
+    container_name: sqlite
+    networks:
+      - kafka-net
+    volumes:
+      - ./services/searchservice/internal/infra/sqlite/data:/data
+    working_dir: /data
+    command: sh -c "apk add --no-cache sqlite bash && tail -f /dev/null"
 
   # -------------------- Kafka / Zookeeper --------------------
   zookeeper:
@@ -95,7 +105,7 @@ services:
     networks:
       - kafka-net
     volumes:
-      - ./internal/infra/sqlite/data:/data
+      - ./services/searchservice/internal/infra/sqlite/data:/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -103,20 +113,8 @@ services:
         condition: service_started
       broker:
         condition: service_healthy
-      sqlite-init:
-        condition: service_completed_successfully
-
-  # -------------------- SQLite Init --------------------
-  sqlite-init:
-    build:
-      context: ./services/searchservice/internal/infra/sqlite/cmd
-      dockerfile: Dockerfile.sqlite-init
-    platform: linux/arm64
-    volumes:
-      - ./services/searchservice/internal/infra/sqlite/data:/data
-    depends_on:
-      postgres:
-        condition: service_healthy
+      sqlite:
+        condition: service_started
 
 
 
