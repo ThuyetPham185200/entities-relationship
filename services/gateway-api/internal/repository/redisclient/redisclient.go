@@ -11,6 +11,7 @@ import (
 
 type RedisClient struct {
 	client *redis.Client
+	config *RedisConfig
 }
 
 var (
@@ -18,6 +19,12 @@ var (
 	once     sync.Once
 	ctx      = context.Background()
 )
+
+type RedisConfig struct {
+	Addr     string
+	Password string
+	DBNumber int
+}
 
 // InitSingleton - khởi tạo 1 lần duy nhất
 func InitSingleton(addr, password string, db int) *RedisClient {
@@ -34,10 +41,16 @@ func InitSingleton(addr, password string, db int) *RedisClient {
 			panic(fmt.Sprintf("❌ Không kết nối được Redis: %v", err))
 		}
 
+		config := &RedisConfig{
+			Addr:     addr,
+			Password: password,
+			DBNumber: db,
+		}
 		fmt.Println("✅ Redis connected:", addr)
 
 		instance = &RedisClient{
 			client: rdb,
+			config: config,
 		}
 	})
 	return instance
@@ -74,4 +87,16 @@ func (r *RedisClient) GetKey(key string) (string, error) {
 // IncrKey - tăng giá trị integer
 func (r *RedisClient) IncrKey(key string) (int64, error) {
 	return r.client.Incr(ctx, key).Result()
+}
+
+// RemoveAllKeysWithDB - xóa toàn bộ key trong DB chỉ định
+func (r *RedisClient) RemoveAllKeys() error {
+	// Tạo client trỏ vào DB cần xóa
+	tmp := redis.NewClient(&redis.Options{
+		Addr:     r.config.Addr,
+		Password: r.config.Password,
+		DB:       r.config.DBNumber,
+	})
+
+	return tmp.FlushDB(ctx).Err()
 }

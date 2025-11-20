@@ -76,6 +76,21 @@ services:
       interval: 5s
       retries: 5
   # -------------------- Go Services --------------------
+  gateway-api:
+    build:
+      context: ./services/gateway-api
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    env_file:
+      - .env
+    networks:
+      - kafka-net
+
   ergservice:
     build:
       context: ./services/ergservice
@@ -129,15 +144,6 @@ networks:
 
 
 
-  # gateway-api:
-  #   build:
-  #     context: ./services/gateway-api
-  #   ports:
-  #     - "8083:8083"
-  #   depends_on:
-  #     - redis
-  #     - postgres
-  #     - broker
 
   # notificationservice:
   #   build:

@@ -8,15 +8,16 @@ import (
 
 // ===== Models =====
 type RawRequestData struct {
-	Ctx     context.Context
-	Method  string
-	Path    string
-	Header  http.Header
-	Body    []byte
-	IP      string
-	Topic   string
-	Token   string
-	ReplyCh chan GatewayResult
+	Ctx         context.Context
+	Method      string
+	Path        string
+	Header      http.Header
+	Body        []byte
+	IP          string
+	Topic       string
+	Token       string
+	ReplyCh     chan GatewayResult
+	QueryString string // add this field
 }
 type GatewayResult struct {
 	StatusCode int

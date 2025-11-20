@@ -15,6 +15,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -76,7 +77,12 @@ func (a *App) init() {
 		}
 	}
 	// 3. Khởi tạo http server
-	a.httpserver = server.NewHttpServer("localhost:8080", router)
+	port := os.Getenv("GATEWAY_SERVICE_PORT")
+	if port == "" {
+		port = "8080" // fallback default
+	}
+	addr := fmt.Sprintf(":%s", port)
+	a.httpserver = server.NewHttpServer(addr, router)
 }
 
 func (a *App) makeHandler(topic string) http.HandlerFunc {
@@ -106,15 +112,16 @@ func (a *App) makeHandler(topic string) http.HandlerFunc {
 		}
 
 		job := model.RawRequestData{
-			Ctx:     r.Context(),
-			Method:  r.Method,
-			Path:    pathWithParams,
-			Header:  r.Header.Clone(),
-			Body:    body,
-			IP:      ip,
-			Topic:   topic,
-			Token:   r.Header.Get("Authorization"),
-			ReplyCh: replyCh,
+			Ctx:         r.Context(),
+			Method:      r.Method,
+			Path:        pathWithParams,
+			Header:      r.Header.Clone(),
+			Body:        body,
+			IP:          ip,
+			Topic:       topic,
+			Token:       r.Header.Get("Authorization"),
+			ReplyCh:     replyCh,
+			QueryString: r.URL.RawQuery, // <<--- forward query string
 		}
 
 		select {
@@ -213,10 +220,13 @@ func (a *App) process(req model.RawRequestData) {
 func (a *App) routeToInternalService(req model.RawRequestData, requestID string, start time.Time) model.GatewayResult {
 	// Lấy targetURL từ topic
 	targetURL := a.getTargetURL(req)
-	fmt.Printf("[GatwatAPI] routing to : %s\n", targetURL)
 	if targetURL == "" {
 		return a.normalizedError(requestID, http.StatusBadGateway, "NO_ROUTE", "No internal service for topic "+req.Topic, time.Since(start))
 	}
+	if req.QueryString != "" {
+		targetURL += "?" + req.QueryString
+	}
+	fmt.Printf("[GatwatAPI] routing to : %s\n", targetURL)
 
 	ctx, cancel := context.WithTimeout(req.Ctx, 3*time.Second)
 	defer cancel()

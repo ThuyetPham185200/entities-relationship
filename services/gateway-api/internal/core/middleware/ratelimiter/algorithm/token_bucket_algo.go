@@ -2,6 +2,7 @@
 package algorithm
 
 import (
+	"fmt"
 	redisclient "gatewayapi/internal/repository/redisclient"
 	"strconv"
 	"sync"
@@ -43,7 +44,7 @@ func (t *TokenBucketAlgorithm) Allow(key string, limit int) bool {
 		refillRate, _ := strconv.Atoi(data["refill_rate"])
 		lastRefillUnix, _ := strconv.ParseInt(data["last_refill"], 10, 64)
 
-		//fmt.Printf("📤 Data from Redis [%s]: %+v\n", redisKey, data)
+		fmt.Printf("📤 Data from Redis [%s]: %+v\n", redisKey, data)
 
 		bucket = &TokenBucket{
 			Capacity:   capacity,
@@ -59,14 +60,14 @@ func (t *TokenBucketAlgorithm) Allow(key string, limit int) bool {
 			RefillRate: limit,
 			LastRefill: time.Now(),
 		}
-		// lưu bucket mới vào Redis
-		// fmt.Printf("📥 Save bucket to Redis [%s]: capacity=%d, tokens=%d, refill_rate=%d, last_refill=%d\n",
-		// 	redisKey,
-		// 	bucket.Capacity,
-		// 	bucket.Tokens,
-		// 	bucket.RefillRate,
-		// 	bucket.LastRefill.Unix(),
-		// )
+		//lưu bucket mới vào Redis
+		fmt.Printf("📥 Save bucket to Redis [%s]: capacity=%d, tokens=%d, refill_rate=%d, last_refill=%d\n",
+			redisKey,
+			bucket.Capacity,
+			bucket.Tokens,
+			bucket.RefillRate,
+			bucket.LastRefill.Unix(),
+		)
 		t.redisClient.HSet(redisKey, "capacity", bucket.Capacity)
 		t.redisClient.HSet(redisKey, "tokens", bucket.Tokens)
 		t.redisClient.HSet(redisKey, "refill_rate", bucket.RefillRate)

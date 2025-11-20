@@ -1,6 +1,10 @@
 package apis
 
-import "net/http"
+import (
+	"net/http"
+	"os"
+	"strconv"
+)
 
 // ===== Struct cho 1 Endpoint =====
 type Endpoint struct {
@@ -19,11 +23,29 @@ type ServiceGroup struct {
 	Endpoints []Endpoint
 }
 
+// helper to read port from env or fallback
+func getPort(envVar string, defaultPort int) int {
+	if p, ok := os.LookupEnv(envVar); ok {
+		if port, err := strconv.Atoi(p); err == nil {
+			return port
+		}
+	}
+	return defaultPort
+}
+
+// helper to read host from env or fallback
+func getHost(envVar string, defaultHost string) string {
+	if v, ok := os.LookupEnv(envVar); ok && v != "" {
+		return v
+	}
+	return defaultHost
+}
+
 // ===== SP Service =====
 var SPService = ServiceGroup{
 	Name: "SPService",
-	IP:   "localhost",
-	Port: 9094,
+	IP:   getHost("SP_SERVICE_HOST", "spservice"), // <── FIXED
+	Port: getPort("SP_SERVICE_PORT", 9094),        // <── FIXED
 	Endpoints: []Endpoint{
 		{
 			Name:        "SRPSearch",
@@ -38,14 +60,14 @@ var SPService = ServiceGroup{
 // ===== Search Service =====
 var SearchService = ServiceGroup{
 	Name: "SearchService",
-	IP:   "localhost",
-	Port: 9095,
+	IP:   getHost("SEARCH_SERVICE_HOST", "searchservice"), // <── FIXED
+	Port: getPort("SEARCH_HTTP_PORT", 9010),               // <── FIXED
 	Endpoints: []Endpoint{
 		{
 			Name:        "SearchEntity",
 			Method:      http.MethodGet,
 			Path:        "/api/v1/et/search",
-			RequireAuth: false, // tùy chọn
+			RequireAuth: false,
 			RateLimit:   5,
 		},
 	},
