@@ -2,6 +2,7 @@
 /services/searchservice/cmd/data/entity_index/store/*.zap
 /services/searchservice/cmd/data/entity_index/store/root.bolt
 /services/searchservice/internal/infra/sqlite/data
+/data/postgres/
 # Binaries for programs and plugins
 *.exe
 *.exe~

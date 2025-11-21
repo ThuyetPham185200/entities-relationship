@@ -24,9 +24,6 @@ COPY ./utils ./utils
 #   ./cmd/main.go → entrypoint source file
 RUN go build -o ergservice ./cmd/main.go
 
-# Expose port 50051 to outside the container (gRPC)
-EXPOSE 50051
-
 # The command executed when the container starts
 # Runs the compiled binary
 CMD ["./ergservice"]

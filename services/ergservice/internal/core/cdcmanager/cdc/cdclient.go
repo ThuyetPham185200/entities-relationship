@@ -5,6 +5,7 @@ import (
 	"ergservice/internal/core/cdcmanager/cdc/processor"
 	"fmt"
 	"log"
+	"net/url"
 	"strings"
 	"time"
 
@@ -29,10 +30,12 @@ type CDCConfig struct {
 //var relationStore = make(map[uint32]*pglogrepl.RelationMessage)
 
 func (c *CDCConfig) ConnStr() string {
+	encodedPass := url.QueryEscape(c.Psw)
+
 	return fmt.Sprintf(
 		"postgres://%s:%s@%s/%s?replication=database",
 		c.Replicator,
-		c.Psw,
+		encodedPass,
 		c.Address,
 		c.DB,
 	)

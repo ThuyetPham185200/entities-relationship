@@ -1,12 +1,15 @@
 package app
 
 import (
+	"fmt"
 	"log"
+	"os"
 	"spservice/internal/api"
 	"spservice/internal/core/http-server/server"
 	"spservice/internal/core/kafkaclient"
 	"spservice/internal/core/spmanager"
 	"spservice/internal/infra/redisclient"
+	"strconv"
 
 	"github.com/gorilla/mux"
 )
@@ -41,26 +44,39 @@ func (a *App) Stop() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////
 func (a *App) init() {
+	// -------- Redis Config from ENV --------
+	redisHost := os.Getenv("REDIS_HOST")
+	redisPort := os.Getenv("REDIS_PORT")
+	redisdbnum := os.Getenv("SP_REDIS_DB_NUMBER")
+	if redisHost == "" || redisPort == "" {
+		panic("Missing REDIS_HOST or REDIS_PORT in environment variables")
+	}
+	dbNum, err := strconv.Atoi(redisdbnum)
+	if err != nil {
+		// handle error
+		panic("Missing REDIS_HOST or REDIS_PORT in environment variables")
+	}
+
 	a.SPManager = spmanager.NewSPManager(
 		&redisclient.RedisConfig{
-			Host:     "localhost",
-			Port:     "6379",
+			Host:     redisHost,
+			Port:     redisPort,
 			Password: "",
-			DBNumber: 1,
+			DBNumber: dbNum,
 		},
 		kafkaclient.KafkaConfig{
-			BootstrapServers: "localhost:19092",
+			BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 			Topic:            "relationships",
 			ExtraConfig: map[string]string{
-				"group.id":          "group-1",
-				"auto.offset.reset": "latest",
+				"group.id":          getEnv("KAFKA_GROUP", "group-1"),
+				"auto.offset.reset": getEnv("KAFKA_AUTO_OFFSET", "latest"),
 			},
 		},
 		kafkaclient.KafkaConfig{
-			BootstrapServers: "localhost:19092",
+			BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 			Topic:            "spevents-topic",
 		},
-		":50051",
+		":"+getEnv("GRPC_PORT", "50051"),
 		10,
 		1000,
 		"ERGGraph",
@@ -68,5 +84,18 @@ func (a *App) init() {
 	router := mux.NewRouter()
 	a.spapi = api.NewSPAPI(a.SPManager)
 	a.spapi.RegisterRoute(router)
-	a.httpserver = server.NewHttpServer("localhost:9011", router)
+	port := os.Getenv("SP_SERVICE_PORT")
+	if port == "" {
+		port = "9094" // fallback default
+	}
+	addr := fmt.Sprintf(":%s", port)
+	a.httpserver = server.NewHttpServer(addr, router)
+}
+
+// ----------------- Helper function -----------------
+func getEnv(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
 }

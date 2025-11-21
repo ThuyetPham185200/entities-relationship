@@ -109,6 +109,26 @@ services:
     networks:
       - kafka-net
 
+  spservice:
+    build:
+      context: ./services/spservice
+    platform: linux/amd64
+    ports:
+      - "${SP_SERVICE_PORT}:${SP_SERVICE_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      broker:
+        condition: service_healthy   # <<< FIX HERE
+    env_file:
+      - .env
+    networks:
+      - kafka-net
+
+
+
   searchservice:
     build:
       context: ./services/searchservice
@@ -155,24 +175,6 @@ networks:
   #     - postgres
   #     - broker
 
-  # spservice:
-  #   build:
-  #     context: ./services/spservice
-  #   ports:
-  #     - "8086:8086"
-  #   depends_on:
-  #     - redis
-  #     - postgres
-  #     - broker
 
-  # user-service:
-  #   build:
-  #     context: ./services/user-service
-  #   ports:
-  #     - "8087:8087"
-  #   depends_on:
-  #     - redis
-  #     - postgres
-  #     - broker
 
 
