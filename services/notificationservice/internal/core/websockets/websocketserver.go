@@ -81,6 +81,45 @@ func (s *WebSocketServer) Open() error {
 	return nil
 }
 
+func (s *WebSocketServer) handleUpgrade(w http.ResponseWriter, r *http.Request) {
+	println("asdsdjsdjsd")
+	ws, err := s.upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		fmt.Println("[WebSocketServer] Upgrade error:", err)
+		return
+	}
+
+	u := &url.URL{
+		Scheme:   "ws",
+		Host:     r.Host,
+		Path:     r.URL.Path,
+		RawQuery: r.URL.Query().Encode(),
+	}
+
+	fmt.Println(u)
+	// Send "Hello world" immediately to the client
+	// err = ws.WriteMessage(websocket.TextMessage, []byte("Hello world"))
+	// if err != nil {
+	// 	fmt.Println("[WebSocketServer] WriteMessage error:", err)
+	// 	ws.Close()
+	// 	return
+	// }
+
+	addr := ws.RemoteAddr().String()
+	wsc := NewWSClientInfo(addr, ws, u)
+	fmt.Printf("New client connected: %s \n", addr)
+
+	s.connections.Store(addr, wsc)
+	go s.newConnection(wsc)
+}
+
+// Listen for messages from a specific client
+func (s *WebSocketServer) newConnection(wsclient *WSClientInfo) {
+	if s.handler != nil {
+		s.handler(wsclient)
+	}
+}
+
 // Stop HTTP server and close all clients
 func (s *WebSocketServer) Close() error {
 	fmt.Println("Stopping WebSocket server...")
@@ -109,36 +148,4 @@ func (s *WebSocketServer) GetWSClientInfo(addr string) (*WSClientInfo, bool) {
 // RegisterHandler allows external modules to handle incoming messages
 func (s *WebSocketServer) OnNewConnection(handler MessageHandler) {
 	s.handler = handler
-}
-
-func (s *WebSocketServer) handleUpgrade(w http.ResponseWriter, r *http.Request) {
-	println("asdsdjsdjsd")
-	ws, err := s.upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		fmt.Println("[WebSocketServer] Upgrade error:", err)
-		return
-	}
-
-	u := &url.URL{
-		Scheme:   "ws",
-		Host:     r.Host,
-		Path:     r.URL.Path,
-		RawQuery: r.URL.Query().Encode(),
-	}
-
-	fmt.Println(u)
-
-	addr := ws.RemoteAddr().String()
-	wsc := NewWSClientInfo(addr, ws, u)
-	fmt.Printf("New client connected: %s \n", addr)
-
-	s.connections.Store(addr, wsc)
-	go s.newConnection(wsc)
-}
-
-// Listen for messages from a specific client
-func (s *WebSocketServer) newConnection(wsclient *WSClientInfo) {
-	if s.handler != nil {
-		s.handler(wsclient)
-	}
 }

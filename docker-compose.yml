@@ -73,7 +73,7 @@ services:
     build:
       context: ./services/gateway-api
     ports:
-      - "8083:8083"
+      - "${GATEWAY_SERVICE_PORT}:${GATEWAY_SERVICE_PORT}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -88,8 +88,6 @@ services:
     build:
       context: ./services/ergservice
     platform: linux/amd64
-    ports:
-      - "${GRPC_PORT}:${GRPC_PORT}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,8 +104,6 @@ services:
     build:
       context: ./services/spservice
     platform: linux/amd64
-    ports:
-      - "${SP_SERVICE_PORT}:${SP_SERVICE_PORT}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -124,8 +120,6 @@ services:
     build:
       context: ./services/searchservice
     platform: linux/amd64
-    ports:
-      - "${SEARCH_HTTP_PORT}:${SEARCH_HTTP_PORT}"
     env_file:
       - .env
     networks:
@@ -144,6 +138,8 @@ services:
     build:
       context: ./services/notificationservice
     platform: linux/amd64
+    ports:
+      - "${NOTIS_SERVICE_PORT}:${NOTIS_SERVICE_PORT}"
     env_file:
       - .env
     networks:

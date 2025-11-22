@@ -6,6 +6,7 @@ import (
 	"notificationservice/internal/core/speventshandler"
 	"notificationservice/internal/core/wsclientshandler"
 	"notificationservice/utils/safecontainer"
+	"os"
 )
 
 type App struct {
@@ -40,8 +41,9 @@ func (a *App) Stop() {
 
 // ///////////////////////////////////////////////////////////////////////////////////////
 func (a *App) init() {
+
 	a.WSClientsHandler = wsclientshandler.NewWSClientsHandler(
-		"localhost:9000",
+		":"+getEnv("NOTIS_SERVICE_PORT", "9000"),
 		safecontainer.NewSafeMap(),
 		10,
 		1000,
@@ -49,15 +51,23 @@ func (a *App) init() {
 
 	a.SPEventsHandler = speventshandler.NewSPEventHandler(
 		kafkaclient.KafkaConfig{
-			BootstrapServers: "localhost:19092",
+			BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 			Topic:            "spevents-topic",
 			ExtraConfig: map[string]string{
-				"group.id":          "group-1",
-				"auto.offset.reset": "latest",
+				"group.id":          getEnv("KAFKA_GROUP", "group-1"),
+				"auto.offset.reset": getEnv("KAFKA_AUTO_OFFSET", "latest"),
 			},
 		},
 		a.WSClientsHandler.SPEventMap,
 		a.WSClientsHandler.WSClientMap,
 		a.WSClientsHandler.WSServer,
 	)
+}
+
+// ----------------- Helper function -----------------
+func getEnv(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
 }
