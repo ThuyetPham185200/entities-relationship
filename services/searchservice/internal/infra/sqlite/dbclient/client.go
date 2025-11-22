@@ -27,8 +27,34 @@ func NewSQLiteClient(filepath string) *SQLiteClient {
 	return &SQLiteClient{DB: db}
 }
 
+// Close closes the SQLite DB connection
 func (sc *SQLiteClient) Close() {
 	if sc.DB != nil {
 		sc.DB.Close()
 	}
+}
+
+// SearchTable checks whether a table exists in SQLite
+func (sc *SQLiteClient) SearchTable(table string) bool {
+	if sc.DB == nil {
+		log.Println("❌ Database connection is not initialized")
+		return false
+	}
+
+	var exists bool
+
+	// SQLite stores schema info in sqlite_master
+	query := `
+		SELECT COUNT(*) > 0
+		FROM sqlite_master
+		WHERE type='table' AND name = ?
+	`
+
+	err := sc.DB.QueryRow(query, table).Scan(&exists)
+	if err != nil {
+		log.Printf("❌ Error checking table existence: %v", err)
+		return false
+	}
+
+	return exists
 }

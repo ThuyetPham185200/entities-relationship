@@ -6,6 +6,7 @@ import (
 	"ergservice/internal/infra/postgresclient/tables"
 	"ergservice/internal/infra/store/dataseeding"
 	"ergservice/internal/model"
+	"fmt"
 )
 
 type ERGStore struct {
@@ -19,6 +20,21 @@ func NewERGStore(cfg dbclient.PostGresConfig, consCfgR kafkaclient.KafkaConfig, 
 	db := dbclient.NewPostgresClient(cfg)
 	et := tables.NewEntitiesTable(db)
 	rt := tables.NewRelationshipsTable(db)
+	fmt.Printf("Checking and creating tables if not exist...\n")
+	if !db.SearchTable(et.TableName) {
+		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", et.TableName)
+		et.CreateTable()
+	} else {
+		fmt.Printf("%s EXISTED\n", et.TableName)
+	}
+
+	if !db.SearchTable(rt.TableName) {
+		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", rt.TableName)
+		rt.CreateTable()
+	} else {
+		fmt.Printf("%s EXISTED\n", rt.TableName)
+	}
+
 	return &ERGStore{
 		DBclient:           db,
 		EntitiesTable:      et,

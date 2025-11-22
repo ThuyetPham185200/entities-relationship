@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"searchservice/internal/infra/sqlite/dbclient"
 	"searchservice/internal/infra/sqlite/dbclient/tables"
 )
@@ -13,6 +14,12 @@ type SearchStore struct {
 func NewSearchStore(dbpath string) *SearchStore {
 	db := dbclient.NewSQLiteClient(dbpath)
 	tb := tables.NewEntitiesTable(db)
+	if !db.SearchTable(tb.TableName) {
+		fmt.Printf("%s NOT EXIST - CREATION PROCESS STARTING\n", tb.TableName)
+		tb.CreateTable()
+	} else {
+		fmt.Printf("%s EXISTED\n", tb.TableName)
+	}
 	return &SearchStore{
 		dbclient:      db,
 		entitiestable: tb,
