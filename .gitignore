@@ -3,6 +3,7 @@
 /services/searchservice/cmd/data/entity_index/store/root.bolt
 /services/searchservice/internal/infra/sqlite/data
 /data/postgres/
+/data/redis/
 # Binaries for programs and plugins
 *.exe
 *.exe~

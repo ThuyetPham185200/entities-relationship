@@ -2,13 +2,16 @@
 services:
   # -------------------- Redis --------------------
   redis:
-    image: redis:7
+    image: redis:8
+    container_name: redis
     platform: linux/amd64
     ports:
       - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+    command: redis-server --appendonly yes --save 60 1
     networks:
       - kafka-net
-
   # -------------------- Postgres --------------------
   postgres:
     image: postgres:15
@@ -31,16 +34,6 @@ services:
       retries: 5
     networks:
       - kafka-net
-  # -------------------- SQLite Init --------------------
-  sqlite:
-    image: alpine:latest
-    container_name: sqlite
-    networks:
-      - kafka-net
-    volumes:
-      - ./services/searchservice/internal/infra/sqlite/data:/data
-    working_dir: /data
-    command: sh -c "apk add --no-cache sqlite bash && tail -f /dev/null"
 
   # -------------------- Kafka / Zookeeper --------------------
   zookeeper:
@@ -127,14 +120,12 @@ services:
     networks:
       - kafka-net
 
-
-
   searchservice:
     build:
       context: ./services/searchservice
     platform: linux/amd64
     ports:
-      - "9010:9010"
+      - "${SEARCH_HTTP_PORT}:${SEARCH_HTTP_PORT}"
     env_file:
       - .env
     networks:
@@ -148,9 +139,22 @@ services:
         condition: service_started
       broker:
         condition: service_healthy
-      sqlite:
-        condition: service_started
 
+  notificationservice:
+    build:
+      context: ./services/notificationservice
+    platform: linux/amd64
+    env_file:
+      - .env
+    networks:
+      - kafka-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      broker:
+        condition: service_healthy
 
 
 # -------------------- Volumes --------------------
@@ -165,15 +169,6 @@ networks:
 
 
 
-  # notificationservice:
-  #   build:
-  #     context: ./services/notificationservice
-  #   ports:
-  #     - "8084:8084"
-  #   depends_on:
-  #     - redis
-  #     - postgres
-  #     - broker
 
 
 
