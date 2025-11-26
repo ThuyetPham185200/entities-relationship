@@ -102,6 +102,7 @@ func (s *SPManager) sptask(requestID, start, end string) {
 		return
 	}
 
+	//entitiesCache := make(map[string]string)
 	for pathIdx, entities := range allPaths {
 		fmt.Printf("[SPManager] processing path #%d: %v\n", pathIdx+1, entities)
 
@@ -153,6 +154,7 @@ func (s *SPManager) sptask(requestID, start, end string) {
 func (s *SPManager) convertEntityInfo(e *pb.EntityInfo) model.EntityInformation {
 	return model.EntityInformation{
 		Name:             e.Name,
+		Id:               e.Id,
 		EntityType:       e.EntityType,
 		ShortDescription: e.ShortDescription,
 		RefLink:          e.RefLink,

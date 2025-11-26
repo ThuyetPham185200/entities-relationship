@@ -11,9 +11,10 @@ message GetEntitiesRequest {
 // Response for a single entity
 message EntityInfo {
   string name = 1;
-  string entity_type = 2;
-  string short_description = 3;
-  string ref_link = 4;
+  string id   = 2;
+  string entity_type = 3;
+  string short_description = 4;
+  string ref_link = 5;
 }
 
 // Request for relationship details

@@ -76,7 +76,7 @@ func (a *App) init() {
 			BootstrapServers: getEnv("KAFKA_BROKER", "broker:9092"),
 			Topic:            "spevents-topic",
 		},
-		":"+getEnv("GRPC_PORT", "50051"),
+		getEnv("ERG_GRPC_HOST", "localhost")+":"+getEnv("ERG_GRPC_PORT", "50051"),
 		10,
 		1000,
 		"ERGGraph",

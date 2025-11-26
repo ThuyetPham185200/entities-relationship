@@ -2,6 +2,7 @@ package model
 
 type EntityInformation struct {
 	Name             string `json:"name"`
+	Id               string `json:"id"`
 	EntityType       string `json:"entity_type"`
 	ShortDescription string `json:"short_description"`
 	RefLink          string `json:"ref_link"`

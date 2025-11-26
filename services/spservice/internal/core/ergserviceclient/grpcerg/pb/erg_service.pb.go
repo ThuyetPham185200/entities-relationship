@@ -71,9 +71,10 @@ func (x *GetEntitiesRequest) GetIds() []string {
 type EntityInfo struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Name             string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	EntityType       string                 `protobuf:"bytes,2,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
-	ShortDescription string                 `protobuf:"bytes,3,opt,name=short_description,json=shortDescription,proto3" json:"short_description,omitempty"`
-	RefLink          string                 `protobuf:"bytes,4,opt,name=ref_link,json=refLink,proto3" json:"ref_link,omitempty"`
+	Id               string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	EntityType       string                 `protobuf:"bytes,3,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	ShortDescription string                 `protobuf:"bytes,4,opt,name=short_description,json=shortDescription,proto3" json:"short_description,omitempty"`
+	RefLink          string                 `protobuf:"bytes,5,opt,name=ref_link,json=refLink,proto3" json:"ref_link,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -111,6 +112,13 @@ func (*EntityInfo) Descriptor() ([]byte, []int) {
 func (x *EntityInfo) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *EntityInfo) GetId() string {
+	if x != nil {
+		return x.Id
 	}
 	return ""
 }
@@ -315,14 +323,15 @@ const file_erg_service_proto_rawDesc = "" +
 	"\n" +
 	"\x11erg_service.proto\x12\agrpcerg\"&\n" +
 	"\x12GetEntitiesRequest\x12\x10\n" +
-	"\x03ids\x18\x01 \x03(\tR\x03ids\"\x89\x01\n" +
+	"\x03ids\x18\x01 \x03(\tR\x03ids\"\x99\x01\n" +
 	"\n" +
 	"EntityInfo\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
-	"\ventity_type\x18\x02 \x01(\tR\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1f\n" +
+	"\ventity_type\x18\x03 \x01(\tR\n" +
 	"entityType\x12+\n" +
-	"\x11short_description\x18\x03 \x01(\tR\x10shortDescription\x12\x19\n" +
-	"\bref_link\x18\x04 \x01(\tR\arefLink\":\n" +
+	"\x11short_description\x18\x04 \x01(\tR\x10shortDescription\x12\x19\n" +
+	"\bref_link\x18\x05 \x01(\tR\arefLink\":\n" +
 	"\x17GetRelationshipsRequest\x12\x1f\n" +
 	"\x03ids\x18\x01 \x03(\v2\r.grpcerg.PairR\x03ids\"D\n" +
 	"\x04Pair\x12\x1d\n" +
@@ -341,7 +350,7 @@ const file_erg_service_proto_rawDesc = "" +
 	"\n" +
 	"ERGService\x12H\n" +
 	"\x12GetEntitiesDetails\x12\x1b.grpcerg.GetEntitiesRequest\x1a\x13.grpcerg.EntityInfo0\x01\x12X\n" +
-	"\x17GetRelationshipsDetails\x12 .grpcerg.GetRelationshipsRequest\x1a\x19.grpcerg.RelationshipInfo0\x01B\x1eZ\x1cergservice/api/grpcerg/pb;pbb\x06proto3"
+	"\x17GetRelationshipsDetails\x12 .grpcerg.GetRelationshipsRequest\x1a\x19.grpcerg.RelationshipInfo0\x01B$Z\"ergservice/internal/api/grpcerg/pbb\x06proto3"
 
 var (
 	file_erg_service_proto_rawDescOnce sync.Once

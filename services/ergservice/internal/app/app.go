@@ -96,7 +96,7 @@ func (a *App) init() {
 	ergstore := store.NewERGStore(dbcfg, consCfgr, consCfge)
 	a.erggrpcapi = api.NewERGGrpcAPI(ergstore)
 
-	grpcPort := getEnv("GRPC_PORT", "50051")
+	grpcPort := getEnv("ERG_GRPC_PORT", "50051")
 	a.grpcserser = server.NewGRPCServer(
 		":"+grpcPort, // bind all interfaces
 		func(s *grpc.Server) {

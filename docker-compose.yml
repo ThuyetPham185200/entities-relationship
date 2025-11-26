@@ -87,6 +87,8 @@ services:
   ergservice:
     build:
       context: ./services/ergservice
+    ports:
+      - "${ERG_GRPC_PORT}:${ERG_GRPC_PORT}" 
     platform: linux/amd64
     depends_on:
       postgres:

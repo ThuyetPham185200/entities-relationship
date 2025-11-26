@@ -36,6 +36,7 @@ func (s *ERGGrpcAPI) GetEntitiesDetails(req *pb.GetEntitiesRequest, stream pb.ER
 
 		resp := &pb.EntityInfo{
 			Name:             entity.Name,
+			Id:               id,
 			EntityType:       "",
 			ShortDescription: nullToString(entity.ShortDescription),
 			RefLink:          nullToString(entity.RefLink),
