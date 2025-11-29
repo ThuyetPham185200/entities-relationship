@@ -46,8 +46,8 @@ func (sp *WSClientWorker) RunningTask() error {
 			fmt.Printf("[Worker] New upgraded WS client: %s\n", wsc.Addr)
 			requestID := wsc.URL.Query().Get("request_id")
 
-			if sp.SPEventMap.Contains(wsc.Addr) {
-				task := tasks.NewTask(sp.sendingTask, requestID)
+			if sp.SPEventMap.Contains(requestID) {
+				task := tasks.NewTask(sp.sendingTask, requestID, wsc.Addr)
 				ok := sp.workerPool.Tasks.Push(task)
 				if !ok {
 					return fmt.Errorf("failed to queue shortest path task")
@@ -68,7 +68,7 @@ func (sp *WSClientWorker) RunningTask() error {
 	return nil
 }
 
-func (sp *WSClientWorker) sendingTask(requestID string) {
+func (sp *WSClientWorker) sendingTask(requestID, wscAddr string) {
 	exitedResult := false
 	for !exitedResult {
 		start := time.Now()
@@ -88,7 +88,7 @@ func (sp *WSClientWorker) sendingTask(requestID string) {
 		}
 
 		// Find WS client by requestID
-		wsc, ok := sp.WSServer.GetWSClientInfo(requestID)
+		wsc, ok := sp.WSServer.GetWSClientInfo(wscAddr)
 		if !ok || wsc == nil {
 			fmt.Printf("[sendingTask] no websocket client for requestID %s\n", requestID)
 			return
