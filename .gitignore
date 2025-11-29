@@ -43,3 +43,6 @@ vendor/
 # Coverage and test output
 coverage.out
 *.coverprofile
+
+# env
+.env
