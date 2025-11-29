@@ -27,10 +27,48 @@ The system includes:
 - Microservices Architecture: Gateway, Entity Service, ERD Service, Search Service (for entities suggesting), SP (Search Path) Service, Notification Service.
 - Real-time Updates: Kafka broadcasts change events; WebSocket pushes results to the user instantly.
 - Frontend Visualization: Dynamic graph rendering for relationship exploration.
-- Performance: Handles 5,000–10,000 relationship queries with ~30% CPU on a personal machine.
+- Performance Aim: Handles 5,00–1,000 relationship queries per second
 
 
 # High-Level Design
+
+## Architecture Overview
 <p align="center">
   <img src="demo/er_hld.png" alt="Demo" width="100%" />
 </p>
+
+## Services
+| Service                  | Description                                |
+| ------------------------ | ------------------------------------------ |
+| **API Gateway**          | Entry point, routing, rate-limit     |                    
+| **ERD Service**          | Manage relationships, Manage entity metadata|
+| **Search Service**       | Name-based search, suggestion              |
+| **SP Service**           | BFS/DFS traversal, find relationship path           |
+| **Notification Service** | Push real-time updates to user             |
+
+# Define Data Model
+## entities
+- id (UUID PK)
+- name (indexed)
+- description
+- wiki_link
+- created_at
+- updated_at
+
+## relationships
+- id (UUID PK)
+- source_id
+- target_id
+- google_link
+- created_at
+- updated_at
+
+# API Design
+
+## Suggest entiy name
+- GET api/v1/suggest?domain=&keyword=&imit=
+
+## Search ralationship paths of two entities
+- GET api/v1/srp/search?entity_one=&entity_two=
+
+# Low-Level Design
