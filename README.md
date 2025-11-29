@@ -87,8 +87,8 @@ The system includes:
 <p align="center">
   <img src="demo/sp_query_handling.png" alt="Demo" width="100%" />
 </p>
-- When the SP service receives a query to find the relationship between two entities (1), it responds to the user with the WebSocket server information, the requestID, and the message “Finding Relationship Processing” so the client can connect and await the result (2).
-After that, the finding task is pushed into the worker pool (3) to perform the search in the ERDGraph using the BFS algorithm.
+- When the SP service receives a query to find the relationship between two entities (1), it responds to the user with the WebSocket server information, the requestID, and the message “Finding Relationship Processing” (3) so the client can connect and await the result (3.1).
+After that, the finding task is pushed into the worker pool (4) to perform the search in the ERDGraph using the BFS algorithm.
 The resulting path is then pushed into the message queue (5), allowing the Notification service to receive it and send it to the client (6).
 
 ## Notification Service
