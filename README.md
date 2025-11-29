@@ -43,11 +43,11 @@ The system includes:
 | **API Gateway**          | Entry point, routing, rate-limit     |                    
 | **ERD Service**          | Manage relationships, Manage entity metadata|
 | **Search Service**       | Name-based search, suggestion              |
-| **SP Service**           | BFS/DFS traversal, find relationship path           |
+| **SP Service**           | BFS/DFS traversal, find relationship paths           |
 | **Notification Service** | Push real-time updates to user             |
 
 # Define Data Model
-## entities
+### entities table
 - id (UUID PK)
 - name (indexed)
 - description
@@ -55,20 +55,55 @@ The system includes:
 - created_at
 - updated_at
 
-## relationships
+### relationships table
 - id (UUID PK)
-- source_id
-- target_id
+- source_id (FK)
+- target_id (Fk)
 - google_link
 - created_at
 - updated_at
 
 # API Design
 
-## Suggest entiy name
+### Suggest entiy name
 - GET api/v1/suggest?domain=&keyword=&imit=
 
-## Search ralationship paths of two entities
+### Search ralationship paths of two entities
 - GET api/v1/srp/search?entity_one=&entity_two=
 
 # Low-Level Design
+## Search Service
+### Entity Names Trie
+- The Entity Names Trie is a data structure used to store the names of entities.
+- This data structure is synchronized with information from the Entities Table in PostgreSQL through a CDC mechanism, which will be explained later.
+### Suggest flow
+
+## SP Service
+### ERGGraph
+- ERDGraph is a map-based data structure stored in Redis, responsible for maintaining the entire entities relationship graph.
+- The information for the entities relationship graph is synchronized from the Relationships table stored in PostgreSQL through a CDC (Change Data Capture) mechanism, as explained later.
+
+### Search relationship paths flow
+<p align="center">
+  <img src="demo/sp_query_handling.png" alt="Demo" width="100%" />
+</p>
+- When the SP service receives a query to find the relationship between two entities (1), it responds to the user with the WebSocket server information, the requestID, and the message “Finding Relationship Processing” so the client can connect and await the result (2).
+After that, the finding task is pushed into the worker pool (3) to perform the search in the ERDGraph using the BFS algorithm.
+The resulting path is then pushed into the message queue (5), allowing the Notification service to receive it and send it to the client (6).
+
+## Notification Service
+### Reponse Search Relationship Paths to User Flow
+<p align="center">
+  <img src="demo/sp_query_handling.png" alt="Demo" width="100%" />
+</p>
+
+- The Notification Service consists of two components: the SPEvents Handler and the WSClients Handler. These two components work together to handle sending Search Relationship Path data to clients as follows:
+    - After receiving an SPEvent Result from the SP Service, the SPEvents Handler checks whether this SPEvent has a RequestID in the SPEventMap. If it does, the SPEvent is stored in the SPEventMap; otherwise, it is sent to the client via WebSocket (if a connection to the WebSocket server already exists). If no connection exists yet, the SPEvent is still stored in the SPEventMap.
+    - Next is the WSClients Handler. After receiving a WebSocket connection from a client, it checks whether the RequestID of this connection is already stored in the SPEventMap. If it exists, the WSClients Handler creates a 'Sending SP Result' task to send the data to the client. Otherwise, the WSClients Handler stores this connection in the WSClientMap.
+
+# Change Data Capture (CDC)
+<p align="center">
+  <img src="demo/cdc.png" alt="Demo" width="100%" />
+</p>
+
+- All changes in the Relationship and Entities Tables for actions such as Insert, Update, and Delete are processed by the WAL Logs Handler to generate DBEvents. These events are then synchronized to users via a Message Queue.
