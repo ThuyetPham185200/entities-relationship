@@ -94,7 +94,7 @@ The resulting path is then pushed into the message queue (5), allowing the Notif
 ## Notification Service
 ### Reponse Search Relationship Paths to User Flow
 <p align="center">
-  <img src="demo/sp_query_handling.png" alt="Demo" width="100%" />
+  <img src="demo/spevent_handling_flow.png" alt="Demo" width="100%" />
 </p>
 
 - The Notification Service consists of two components: the SPEvents Handler and the WSClients Handler. These two components work together to handle sending Search Relationship Path data to clients as follows:
