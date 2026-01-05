@@ -1,29 +1,40 @@
-# Use the official Golang 1.25 image as the base image (contains Go compiler + tools)
-FROM golang:1.25
+# =====================
+# 1️⃣ BUILD STAGE
+# =====================
+FROM golang:1.25-bookworm AS builder
 
-# Set the working directory inside the container to /app
-# All following commands will run inside this folder
 WORKDIR /app
 
-# Copy go.mod and go.sum first (for dependency caching)
-COPY go.mod go.sum ./
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    make \
+    librdkafka-dev \
+    ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
-# Download all Go module dependencies
+COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source code folders into container
-# ./cmd -> /app/cmd
 COPY ./cmd ./cmd
-# ./internal -> /app/internal
 COPY ./internal ./internal
-# ./utils -> /app/utils
 COPY ./utils ./utils
 
-# Build the Go application
-#   -o ergservice → compile binary name
-#   ./cmd/main.go → entrypoint source file
-RUN go build -o ergservice ./cmd/main.go
+RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
+    go build -o ergservice ./cmd/main.go
 
-# The command executed when the container starts
-# Runs the compiled binary
+
+# =====================
+# 2️⃣ RUNTIME STAGE
+# =====================
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    librdkafka1 \
+    ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=builder /app/ergservice .
+
 CMD ["./ergservice"]

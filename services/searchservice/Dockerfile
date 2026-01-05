@@ -1,22 +1,32 @@
-# 1️⃣ Base image (force amd64)
-FROM --platform=linux/amd64 golang:1.25
+# ---------- BUILD STAGE ----------
+FROM golang:1.25-bookworm AS builder
 
-# 2️⃣ Set working directory
 WORKDIR /app
 
-# 3️⃣ Copy Go modules and download dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libc6-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY go.mod go.sum ./
 RUN go mod download
 
-# 4️⃣ Copy source code
 COPY ./cmd ./cmd
 COPY ./internal ./internal
 
-# 5️⃣ Build the app for linux/amd64
-RUN GOOS=linux GOARCH=amd64 go build -o searchservice ./cmd/main.go
+RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
+    go build -o searchservice ./cmd/main.go
 
-# 6️⃣ Expose service port for Docker
-EXPOSE 9010
 
-# 7️⃣ Start the app
+# ---------- RUNTIME STAGE ----------
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=builder /app/searchservice .
+
 CMD ["./searchservice"]

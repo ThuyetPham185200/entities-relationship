@@ -1,29 +1,25 @@
-# Use the official Golang 1.25 image as the base image (contains Go compiler + tools)
-FROM golang:1.25
+# ---------- BUILD STAGE ----------
+FROM golang:1.25-bookworm AS builder
 
-# Set the working directory inside the container to /app
-# All following commands will run inside this folder
 WORKDIR /app
 
-# Copy go.mod and go.sum first (for dependency caching)
 COPY go.mod go.sum ./
-
-# Download all Go module dependencies
 RUN go mod download
 
-# Copy source code folders into container
-# ./cmd -> /app/cmd
 COPY ./cmd ./cmd
-# ./internal -> /app/internal
 COPY ./internal ./internal
-# ./utils -> /app/utils
 COPY ./utils ./utils
 
-# Build the Go application
-#   -o ergservice → compile binary name
-#   ./cmd/main.go → entrypoint source file
-RUN go build -o spservice ./cmd/main.go
+RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
+    go build -o spservice ./cmd/main.go
 
-# The command executed when the container starts
-# Runs the compiled binary
+
+# ---------- RUNTIME STAGE ----------
+FROM debian:bookworm-slim
+
+WORKDIR /app
+
+# copy ONLY the binary
+COPY --from=builder /app/spservice .
+
 CMD ["./spservice"]

@@ -1,21 +1,35 @@
-# 1️⃣ Base image (force amd64)
-FROM --platform=linux/amd64 golang:1.25
+# =====================
+# 1️⃣ BUILD STAGE
+# =====================
+FROM golang:1.25-alpine AS builder
 
-# 2️⃣ Set working directory
 WORKDIR /app
 
-# 3️⃣ Copy Go modules and download dependencies
+# Needed if dùng private repo / git
+RUN apk add --no-cache git
+
 COPY go.mod go.sum ./
 RUN go mod download
 
-# 4️⃣ Copy source code
 COPY ./cmd ./cmd
 COPY ./internal ./internal
 COPY ./model ./model
 COPY ./utils ./utils
 
-# 5️⃣ Build the app for linux/amd64
-RUN GOOS=linux GOARCH=amd64 go build -o gatewayapi ./cmd/main.go
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -o gatewayapi ./cmd/main.go
 
-# 7️⃣ Start the app
+
+# =====================
+# 2️⃣ RUNTIME STAGE
+# =====================
+FROM alpine:3.18
+
+WORKDIR /app
+
+# Copy binary only
+COPY --from=builder /app/gatewayapi .
+
+EXPOSE 8080
+
 CMD ["./gatewayapi"]
